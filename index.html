@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mongol Mood — монгол дижитал хэл</title>
-<meta name="description" content="Чатад монгол ерөөл, зүйр үг, мэндчилгээ, монгол стикер санал болгодог апп. 160+ хэллэгийн сан, хаад хатдын хөөрхөн стикер.">
+<meta name="description" content="Найзуудтайгаа монгол үгээр чатлах апп: ерөөл, зүйр үг, ойролцоо утгатай үг, монгол стикер санал болгоно. Пост, story, бүлгийн чат.">
 <meta name="theme-color" content="#0f2a2e">
 <meta property="og:title" content="Mongol Mood — монгол дижитал хэл">
 <meta property="og:description" content="Найз чинь «Баярлалаа» гэвэл «Буян нь дэлгэрэг!» гэж хариул. Монгол ерөөл, зүйр үг, стикер нэг дор.">
@@ -12,6 +12,7 @@
 <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
+<script>try{var s=JSON.parse(localStorage.getItem('mm-settings')||'{}'),r=document.documentElement,m=s.mode||'sun';r.dataset.theme=s.theme||'tal';r.dataset.scheme=m==='light'||m==='dark'?m:m==='system'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):(localStorage.getItem('mm-scheme')||(new Date().getHours()>=7&&new Date().getHours()<18?'light':'dark'));if(s.fs)r.style.setProperty('--fs',s.fs)}catch(e){}</script>
 <link rel="stylesheet" href="/css/app.css">
 <script type="module" src="/js/app.js"></script>
 </head>
@@ -20,25 +21,154 @@
 
 <header class="bar">
   <div class="wrap bar-in">
-    <a class="brand" href="#chat" aria-label="Mongol Mood нүүр">
+    <a class="brand" href="#feed" aria-label="Mongol Mood нүүр">
       <span class="brand-ico" id="brandIco"></span>
       <span><b>Mongol Mood</b><small>монгол дижитал хэл</small></span>
     </a>
     <nav class="tabs" aria-label="Үндсэн цэс">
-      <a href="#chat" data-tab="chat">Чат</a>
+      <a href="#feed" data-tab="feed">Нүүр</a>
+      <a href="#chat" data-tab="chat">Чат<i class="badge" data-badge="chat" hidden></i></a>
       <a href="#san" data-tab="san">Үгсийн сан</a>
       <a href="#stiker" data-tab="stiker">Стикер</a>
-      <a href="#tukhai" data-tab="tukhai">Тухай</a>
+      <a href="#me" data-tab="me">Би<i class="badge" data-badge="me" hidden></i></a>
     </nav>
   </div>
 </header>
 
 <main id="main">
+  <!-- НЭВТРЭХ -->
+  <section class="view" id="v-auth" data-view="auth" aria-labelledby="h-auth" hidden>
+    <div class="wrap auth">
+      <div class="auth-hero">
+        <div class="auth-st" id="authSt"></div>
+        <h1 id="h-auth">Монгол үгээр чатлая</h1>
+        <p class="lead">Найзуудтайгаа чатлахад Бөмбөгөр монгол ерөөл, зүйр үг, ойролцоо утгатай үг, стикер санал болгоно. Пост, story оруулж болно.</p>
+        <div class="row"><a class="pill" href="#bot">Нэвтрэхгүйгээр туршиж үзэх</a><a class="pill" href="#tukhai">Тухай</a><button type="button" class="pill" id="authLook" aria-label="Харагдах байдал">🌗 Харагдах байдал</button></div>
+      </div>
+      <form class="auth-card" id="authForm" novalidate>
+        <div class="seg" role="tablist"><button type="button" role="tab" aria-selected="true" data-am="in">Нэвтрэх</button><button type="button" role="tab" aria-selected="false" data-am="up">Бүртгүүлэх</button></div>
+        <p class="demo-note" id="demoNote" hidden></p>
+        <label class="fld up" hidden><span>Таны нэр</span><input name="display_name" maxlength="40" autocomplete="name" placeholder="Оюумаа"></label>
+        <label class="fld up" hidden><span>Хэрэглэгчийн нэр</span><input name="username" maxlength="20" autocomplete="username" placeholder="oyumaa" pattern="[a-z0-9_]{3,20}" autocapitalize="none"><small>Латин жижиг үсэг, тоо, _ (3–20)</small></label>
+        <label class="fld"><span>Имэйл</span><input name="email" type="email" required autocomplete="email" autocapitalize="none" placeholder="name@gmail.com"></label>
+        <label class="fld"><span>Нууц үг</span><input name="password" type="password" required minlength="6" autocomplete="current-password" placeholder="6+ тэмдэгт"></label>
+        <label class="chk up" hidden><input type="checkbox" name="agree"> <span><a href="#nuuts">Нууцлалын бодлого</a>-ыг уншиж, зөвшөөрч байна</span></label>
+        <p class="ferr" id="authErr" role="alert"></p>
+        <button class="pill hot big" id="authBtn">Нэвтрэх</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- НҮҮР: story + пост -->
+  <section class="view" id="v-feed" data-view="feed" aria-labelledby="h-feed" hidden>
+    <div class="wrap feed">
+      <h1 id="h-feed" class="sr">Нүүр</h1>
+      <div class="stories" id="stories" aria-label="Story"></div>
+      <form class="composer card" id="postForm">
+        <div class="cmp-top"><span class="av-sm" id="postAv"></span><textarea id="postText" rows="2" maxlength="1000" placeholder="Юу бодож байна? Монгол үгээр хуваалцаарай…"></textarea></div>
+        <div class="assist" id="postAssist"></div>
+        <div class="attach" id="postAttach"></div>
+        <div class="cmp-bar">
+          <button type="button" class="pill" id="postPhrase">+ Ерөөл, зүйр үг</button>
+          <button type="button" class="pill" id="postSticker">+ Стикер</button>
+          <button type="button" class="pill bgbtn" id="postBg" aria-label="Өнгө солих"><i></i></button>
+          <button class="pill hot" id="postBtn">Нийтлэх</button>
+        </div>
+      </form>
+      <div class="trend" id="trend"></div>
+      <div id="posts" class="posts" aria-live="polite"></div>
+    </div>
+  </section>
+
   <!-- ЧАТ -->
-  <section class="view" id="v-chat" data-view="chat" aria-labelledby="h-chat">
+  <section class="view" id="v-chat" data-view="chat" aria-labelledby="h-chats" hidden>
+    <div class="wrap chat2">
+      <aside class="clist" id="clist">
+        <div class="clist-h"><h1 id="h-chats">Чат</h1><button class="pill" id="newGroup">+ Бүлэг</button></div>
+        <a class="citem bot" href="#bot"><span class="av">BOT</span><span class="cinfo"><b>Бөмбөгөр туслах</b><small>Монгол хариу санал болгоно, дүртэй чатлана</small></span></a>
+        <div id="convs"></div>
+        <p class="empty" id="convEmpty" hidden>Одоогоор чат алга. <a href="#me">Найз нэмээд</a> чатлаарай.</p>
+      </aside>
+      <div class="thread" id="thread">
+        <div class="t-empty" id="tEmpty"><div id="tEmptySt"></div><p>Чат сонгоно уу</p></div>
+        <div class="t-in" id="tIn" hidden>
+          <div class="t-top">
+            <a class="t-back" href="#chat" aria-label="Буцах">←</a>
+            <span class="av-sm" id="tAv"></span>
+            <div class="t-who"><b id="tName"></b><small id="tSub"></small></div>
+            <button class="t-menu" id="tMenu" aria-label="Цэс">⋯</button>
+          </div>
+          <div class="t-msgs" id="tMsgs" aria-live="polite"></div>
+          <div class="assist t-assist" id="tAssist"></div>
+          <div class="tray-wrap" id="tTrayWrap" hidden><div class="tray-tabs" id="tTrayTabs" role="tablist"></div><div class="tray" id="tTray"></div></div>
+          <form class="in" id="tForm">
+            <button type="button" class="stk-btn" id="tStk" aria-label="Стикер" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.4" fill="currentColor"/><circle cx="15" cy="10" r="1.4" fill="currentColor"/><path d="M8 14.5q4 3.5 8 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+            <input id="tQ" autocomplete="off" enterkeyhint="send" aria-label="Мессеж" placeholder="Мессеж бичих…" maxlength="2000">
+            <button class="send" aria-label="Илгээх"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h12M10 4l6 6-6 6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- БИ: профайл -->
+  <section class="view" id="v-me" data-view="me" aria-labelledby="h-me" hidden>
+    <div class="wrap me">
+      <div class="card prof">
+        <button class="prof-av" id="meAv" aria-label="Аватар солих"></button>
+        <div class="prof-i"><h1 id="h-me"></h1><span class="un" id="meUn"></span><p id="meBio"></p><button class="pill" id="meEdit">Профайл засах</button></div>
+      </div>
+      <form class="card edit" id="editForm" hidden>
+        <label class="fld"><span>Таны нэр</span><input name="display_name" maxlength="40"></label>
+        <label class="fld"><span>Хэрэглэгчийн нэр</span><input name="username" maxlength="20" autocapitalize="none"><small>Латин жижиг үсэг, тоо, _ (3–20)</small></label>
+        <label class="fld"><span>Танилцуулга</span><input name="bio" maxlength="160" placeholder="Жишээ: Монгол ерөөлд дуртай"></label>
+        <p class="ferr" id="editErr" role="alert"></p>
+        <div class="row"><button class="pill hot">Хадгалах</button><button type="button" class="pill" id="editCancel">Болих</button></div>
+      </form>
+
+      <div class="card">
+        <h2>Найз урих</h2>
+        <p class="mute">Энэ кодыг эсвэл холбоосыг найздаа илгээгээрэй. Тэр нээхэд шууд найз болно.</p>
+        <div class="invite"><code id="meCode"></code><button class="pill" id="copyLink">Холбоос хуулах</button><button class="pill" id="shareLink" hidden>Хуваалцах</button><button class="pill" id="newCode">Шинэ код</button></div>
+        <form class="row" id="codeForm"><input id="codeIn" placeholder="Найзын урилгын код" maxlength="12" autocapitalize="none" aria-label="Найзын урилгын код"><button class="pill hot">Найз болох</button></form>
+      </div>
+
+      <div class="card">
+        <h2>Найз хайх</h2>
+        <input id="findUser" type="search" placeholder="@хэрэглэгчийн нэрээр хайх" autocapitalize="none" aria-label="Хэрэглэгч хайх">
+        <div class="ulist" id="userRes"></div>
+      </div>
+
+      <div class="card" id="reqCard" hidden><h2>Найзын хүсэлт</h2><div class="ulist" id="reqs"></div></div>
+
+      <div class="card"><h2>Найзууд <small id="fCount"></small></h2><div class="ulist" id="friends"></div></div>
+
+      <div class="card">
+        <h2>Миний хамгийн их хэрэглэдэг</h2>
+        <div class="tops" id="tops"></div>
+      </div>
+
+      <div class="card" id="blockCard" hidden><h2>Хаасан хэрэглэгчид</h2><div class="ulist" id="blocked"></div></div>
+
+      <div class="card" id="setCard">
+        <h2>Харагдах байдал</h2>
+        <div id="setBody"></div>
+        <p class="set-note" id="setSync"></p>
+      </div>
+
+      <div class="card set">
+        <p class="demo-note" id="meDemo" hidden></p>
+        <div class="row"><a class="pill" href="#tukhai">Тухай</a><a class="pill" href="#nuuts">Нууцлал</a><button class="pill" id="logout">Гарах</button><button class="pill danger" id="delAcc">Бүртгэл устгах</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- БӨМБӨГӨР ТУСЛАХ -->
+  <section class="view" id="v-bot" data-view="bot" aria-labelledby="h-chat" hidden>
     <div class="wrap chat-grid">
       <aside class="side">
-        <h1 id="h-chat" class="sr">Mongol Mood чат</h1>
+        <a class="back" href="#chat">← Чат руу буцах</a>
+        <h1 id="h-chat" class="sr">Бөмбөгөр туслах</h1>
         <div class="pal">
           <button class="mascot" id="mascot" aria-label="Бөмбөгөрөөс өөр ерөөл сонсох"></button>
           <div class="say" aria-live="polite">
@@ -133,6 +263,7 @@
       <ol class="steps">
         <li><b>Мессежийг таних</b><span>Найзын мессежийн утга, өнгө аясыг (баяр, талархал, гуниг, аялал…) түлхүүр үгээр таньна. Латин үсгээр бичсэн ч ойлгоно.</span></li>
         <li><b>Монгол хариу санал болгох</b><span>Нөхцөлд тохирсон ерөөл, зүйр үг, мэндчилгээ, стикерийг санал болгоно.</span></li>
+        <li><b>Бичих үед туслах</b><span>Чатад бичиж буй үгтэй ойролцоо утгатай үг, ахмадад хэлэх хүндэтгэлийн үг (нас → сүүдэр), англи үгийн монгол хувилбар (ok → за) санал болгоно.</span></li>
         <li><b>Утгыг нь тайлбарлах</b><span>Үг бүрийн гарал үүсэл, англи утгыг 1–2 өгүүлбэрээр тайлбарлаж, өв соёлыг өдөр тутамд сургана.</span></li>
       </ol>
 
@@ -141,7 +272,7 @@
 
       <h2>Хөгжүүлэлтийн шат</h2>
       <div class="phases">
-        <div class="ph"><b>1. Ерөөл, стикер</b><div class="barx"><i style="width:34%"></i></div><p>Стикер багц, ерөөл санал болгогч, гарал үүслийн тайлбар. <em>Одоо энд байна.</em></p></div>
+        <div class="ph"><b>1. Ерөөл, стикер</b><div class="barx"><i style="width:34%"></i></div><p>Стикер багц, ерөөл санал болгогч, найзуудтай чат, пост, story. <em>Одоо энд байна.</em></p></div>
         <div class="ph"><b>2. Монгол гар (keyboard)</b><div class="barx"><i style="width:66%"></i></div><p>Утасны гарт шууд суух санал болгогч, Telegram/Messenger стикер багц.</p></div>
         <div class="ph"><b>3. Монгол ухаан</b><div class="barx"><i style="width:100%"></i></div><p>Түүхэн дүрүүдтэй чат, монгол бичгийн хувилбар, ярилцагчид тохирсон зөвлөгөө.</p></div>
       </div>
@@ -157,13 +288,31 @@
       </div>
     </div>
   </section>
+  <!-- НУУЦЛАЛ -->
+  <section class="view" id="v-nuuts" data-view="nuuts" aria-labelledby="h-pr" hidden>
+    <div class="wrap about prose">
+      <h1 id="h-pr">Нууцлалын бодлого</h1>
+      <p class="lead">Mongol Mood таны мэдээллийг хэрхэн ашигладаг тухай товч тайлбар. <em>(Уралдааны прототип. Бодит хэрэглээнд гаргахаас өмнө хуульч, мэргэжилтнээр хянуулна.)</em></p>
+      <h2>Бид юу хадгалдаг вэ</h2>
+      <ul><li>Имэйл хаяг, нууц үг (шифрлэгдсэн хэлбэрээр, Supabase хадгална)</li><li>Профайл: нэр, хэрэглэгчийн нэр, аватар, танилцуулга</li><li>Найзын жагсаалт, чатын мессеж, пост, story (story 24 цагийн дараа харагдахаа болино)</li><li>Аль ерөөл, стикер, үгийг хэдэн удаа хэрэглэснийг тоолсон статистик — таныг үг санал болгоход ашиглана</li></ul>
+      <h2>Хэн харах вэ</h2>
+      <ul><li>Мессежийг зөвхөн тухайн чатын гишүүд уншина.</li><li>Пост, story-г зөвхөн таны найзууд харна.</li><li>Хэрэглэгчийн нэр, аватарыг бусад хэрэглэгч хайлтаар харж болно.</li><li>«Түгээмэл» жагсаалтад зөвхөн нийт тоо гардаг, хэн хэрэглэснийг харуулахгүй.</li></ul>
+      <h2>Таны эрх</h2>
+      <ul><li>Хүссэн үедээ хэрэглэгчийг хааж (block), гомдол мэдэгдэж болно.</li><li>«Би → Бүртгэл устгах» товчоор бүх мэдээллээ бүрмөсөн устгана.</li><li>Бид таны мэдээллийг зарахгүй, зар сурталчилгаанд ашиглахгүй.</li></ul>
+      <h2>Хүүхэд</h2>
+      <p>13-аас доош насны хүүхэд эцэг эх, асран хамгаалагчийн зөвшөөрөлтэйгөөр ашиглана.</p>
+      <h2>Холбоо барих</h2>
+      <p>Асуулт, гомдол байвал Mongol Mood багтай холбогдоно уу.</p>
+    </div>
+  </section>
 </main>
 
 <nav class="bnav" aria-label="Доод цэс">
-  <a href="#chat" data-tab="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Чат</a>
+  <a href="#feed" data-tab="feed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Нүүр</a>
+  <a href="#chat" data-tab="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Чат<i class="badge" data-badge="chat" hidden></i></a>
   <a href="#san" data-tab="san"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z M9 10h6M9 14h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Үгсийн сан</a>
   <a href="#stiker" data-tab="stiker"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.3" fill="currentColor"/><circle cx="15" cy="10" r="1.3" fill="currentColor"/><path d="M8.5 14q3.5 3 7 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Стикер</a>
-  <a href="#tukhai" data-tab="tukhai"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Тухай</a>
+  <a href="#me" data-tab="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 20c1.5-4 4-5.5 7.5-5.5s6 1.5 7.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Би<i class="badge" data-badge="me" hidden></i></a>
 </nav>
 
 <dialog id="stkDlg" aria-labelledby="dlgT">
@@ -179,6 +328,9 @@
     </div>
   </form>
 </dialog>
+
+<dialog id="modal" class="mm-dlg" aria-label="Цонх"><div class="mdl" id="mdl"></div></dialog>
+<dialog id="modal2" class="mm-dlg" aria-label="Сонгох"><div class="mdl" id="mdl2"></div></dialog>
 
 <div class="toast" id="toast" role="status"></div>
 <noscript><p style="padding:20px">Mongol Mood ажиллахын тулд JavaScript шаардлагатай.</p></noscript>

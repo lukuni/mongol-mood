@@ -1,0 +1,416 @@
+-- =====================================================================
+-- Mongol Mood — Supabase мэдээллийн сан
+-- Supabase → SQL Editor → New query → энэ файлыг бүтнээр нь буулгаад → Run
+-- Дахин ажиллуулж болно (байгаа зүйлийг давхар үүсгэхгүй).
+-- =====================================================================
+
+-- ---------- ПРОФАЙЛ ----------
+create table if not exists public.profiles (
+  id           uuid primary key references auth.users(id) on delete cascade,
+  username     text unique not null check (username ~ '^[a-z0-9_]{3,20}$'),
+  display_name text not null default '' check (char_length(display_name) <= 40),
+  avatar       text not null default 'bm-happy' check (char_length(avatar) <= 30),
+  bio          text not null default '' check (char_length(bio) <= 160),
+  invite_code  text unique not null default substr(md5(random()::text || clock_timestamp()::text), 1, 8),
+  created_at   timestamptz not null default now()
+);
+
+-- хэрэглэгчийн тохиргоо (өнгөний загвар, өдөр/шөнө, текстийн хэмжээ)
+alter table public.profiles add column if not exists settings jsonb not null default '{}'::jsonb;
+alter table public.profiles drop constraint if exists profiles_settings_size;
+alter table public.profiles add constraint profiles_settings_size check (pg_column_size(settings) < 2000);
+
+-- шинэ хэрэглэгч бүртгүүлэхэд профайл автоматаар үүснэ
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare u text := lower(coalesce(new.raw_user_meta_data->>'username', ''));
+begin
+  if u !~ '^[a-z0-9_]{3,20}$' or exists (select 1 from public.profiles where username = u) then
+    u := 'user_' || substr(replace(new.id::text, '-', ''), 1, 8);
+  end if;
+  insert into public.profiles (id, username, display_name)
+  values (new.id, u, left(coalesce(nullif(new.raw_user_meta_data->>'display_name', ''), split_part(new.email, '@', 1), 'Хэрэглэгч'), 40));
+  return new;
+end $$;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- ---------- НАЙЗ, ХААЛТ, ГОМДОЛ ----------
+create table if not exists public.friend_requests (
+  id         bigint generated always as identity primary key,
+  from_id    uuid not null references public.profiles(id) on delete cascade,
+  to_id      uuid not null references public.profiles(id) on delete cascade,
+  status     text not null default 'pending' check (status in ('pending', 'accepted')),
+  created_at timestamptz not null default now(),
+  check (from_id <> to_id)
+);
+create unique index if not exists friend_pair on public.friend_requests (least(from_id, to_id), greatest(from_id, to_id));
+
+create table if not exists public.blocks (
+  blocker    uuid not null references public.profiles(id) on delete cascade,
+  blocked    uuid not null references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (blocker, blocked)
+);
+
+create table if not exists public.reports (
+  id          bigint generated always as identity primary key,
+  reporter    uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  target_user uuid references public.profiles(id) on delete set null,
+  target_kind text not null check (target_kind in ('user', 'message', 'post', 'story')),
+  target_id   text,
+  reason      text not null check (char_length(reason) between 1 and 500),
+  created_at  timestamptz not null default now()
+);
+
+-- ---------- ЧАТ ----------
+create table if not exists public.conversations (
+  id              uuid primary key default gen_random_uuid(),
+  is_group        boolean not null default false,
+  title           text check (char_length(title) <= 50),
+  created_by      uuid references public.profiles(id) on delete set null,
+  created_at      timestamptz not null default now(),
+  last_message_at timestamptz not null default now()
+);
+create table if not exists public.conversation_members (
+  conversation_id uuid not null references public.conversations(id) on delete cascade,
+  user_id         uuid not null references public.profiles(id) on delete cascade,
+  role            text not null default 'member' check (role in ('admin', 'member')),
+  joined_at       timestamptz not null default now(),
+  last_read_at    timestamptz not null default now(),
+  primary key (conversation_id, user_id)
+);
+create index if not exists members_by_user on public.conversation_members (user_id);
+create table if not exists public.messages (
+  id              bigint generated always as identity primary key,
+  conversation_id uuid not null references public.conversations(id) on delete cascade,
+  sender_id       uuid references public.profiles(id) on delete set null default auth.uid(),
+  kind            text not null default 'text' check (kind in ('text', 'phrase', 'sticker')),
+  body            text not null default '' check (char_length(body) <= 2000),
+  phrase_id       text check (char_length(phrase_id) <= 30),
+  sticker_id      text check (char_length(sticker_id) <= 30),
+  created_at      timestamptz not null default now()
+);
+create index if not exists messages_by_conv on public.messages (conversation_id, created_at desc);
+
+-- ---------- ПОСТ, STORY ----------
+create table if not exists public.posts (
+  id         bigint generated always as identity primary key,
+  author_id  uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  body       text not null default '' check (char_length(body) <= 1000),
+  phrase_id  text check (char_length(phrase_id) <= 30),
+  sticker_id text check (char_length(sticker_id) <= 30),
+  bg         text check (char_length(bg) <= 20),
+  created_at timestamptz not null default now(),
+  check (body <> '' or phrase_id is not null or sticker_id is not null)
+);
+create index if not exists posts_by_time on public.posts (created_at desc);
+create table if not exists public.post_likes (
+  post_id    bigint not null references public.posts(id) on delete cascade,
+  user_id    uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (post_id, user_id)
+);
+create table if not exists public.stories (
+  id         bigint generated always as identity primary key,
+  author_id  uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  body       text not null default '' check (char_length(body) <= 300),
+  phrase_id  text check (char_length(phrase_id) <= 30),
+  sticker_id text check (char_length(sticker_id) <= 30),
+  bg         text check (char_length(bg) <= 20),
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default now() + interval '24 hours',
+  check (body <> '' or phrase_id is not null or sticker_id is not null)
+);
+
+-- ---------- ХЭРЭГЛЭЭНИЙ СТАТИСТИК ----------
+create table if not exists public.usage (
+  user_id   uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  kind      text not null check (kind in ('phrase', 'sticker', 'word')),
+  item_id   text not null check (char_length(item_id) <= 40),
+  uses      integer not null default 1,
+  last_used timestamptz not null default now(),
+  primary key (user_id, kind, item_id)
+);
+
+-- ---------- ТУСЛАХ ФУНКЦҮҮД ----------
+create or replace function public.are_friends(a uuid, b uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from friend_requests
+    where status = 'accepted' and least(from_id, to_id) = least(a, b) and greatest(from_id, to_id) = greatest(a, b));
+$$;
+create or replace function public.is_blocked_between(a uuid, b uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from blocks where (blocker = a and blocked = b) or (blocker = b and blocked = a));
+$$;
+create or replace function public.is_member(conv uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from conversation_members where conversation_id = conv and user_id = auth.uid());
+$$;
+create or replace function public.can_see(author uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select author = auth.uid() or (are_friends(auth.uid(), author) and not is_blocked_between(auth.uid(), author));
+$$;
+-- 2 хүний чатад хаалт байвал бичиж болохгүй
+create or replace function public.can_send(conv uuid) returns boolean
+language sql stable security definer set search_path = public as $$
+  select is_member(conv) and not exists (
+    select 1 from conversations c join conversation_members m on m.conversation_id = c.id
+    where c.id = conv and not c.is_group and m.user_id <> auth.uid() and is_blocked_between(auth.uid(), m.user_id));
+$$;
+
+-- ---------- RLS (хэн юуг харах, өөрчлөх) ----------
+alter table public.profiles enable row level security;
+alter table public.friend_requests enable row level security;
+alter table public.blocks enable row level security;
+alter table public.reports enable row level security;
+alter table public.conversations enable row level security;
+alter table public.conversation_members enable row level security;
+alter table public.messages enable row level security;
+alter table public.posts enable row level security;
+alter table public.post_likes enable row level security;
+alter table public.stories enable row level security;
+alter table public.usage enable row level security;
+
+drop policy if exists "profiles read" on public.profiles;
+create policy "profiles read" on public.profiles for select to authenticated using (true);
+drop policy if exists "profiles update own" on public.profiles;
+create policy "profiles update own" on public.profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
+revoke update on public.profiles from authenticated, anon;
+grant update (username, display_name, avatar, bio, settings) on public.profiles to authenticated;
+
+drop policy if exists "requests read" on public.friend_requests;
+create policy "requests read" on public.friend_requests for select to authenticated using (from_id = auth.uid() or to_id = auth.uid());
+
+drop policy if exists "blocks own" on public.blocks;
+create policy "blocks own" on public.blocks for select to authenticated using (blocker = auth.uid());
+
+drop policy if exists "reports insert" on public.reports;
+create policy "reports insert" on public.reports for insert to authenticated with check (reporter = auth.uid());
+
+drop policy if exists "conv read" on public.conversations;
+create policy "conv read" on public.conversations for select to authenticated using (is_member(id));
+drop policy if exists "members read" on public.conversation_members;
+create policy "members read" on public.conversation_members for select to authenticated using (is_member(conversation_id));
+
+drop policy if exists "messages read" on public.messages;
+create policy "messages read" on public.messages for select to authenticated using (is_member(conversation_id));
+drop policy if exists "messages send" on public.messages;
+create policy "messages send" on public.messages for insert to authenticated with check (sender_id = auth.uid() and can_send(conversation_id));
+
+drop policy if exists "posts read" on public.posts;
+create policy "posts read" on public.posts for select to authenticated using (can_see(author_id));
+drop policy if exists "posts insert" on public.posts;
+create policy "posts insert" on public.posts for insert to authenticated with check (author_id = auth.uid());
+drop policy if exists "posts delete" on public.posts;
+create policy "posts delete" on public.posts for delete to authenticated using (author_id = auth.uid());
+
+drop policy if exists "likes read" on public.post_likes;
+create policy "likes read" on public.post_likes for select to authenticated using (exists (select 1 from public.posts p where p.id = post_id));
+drop policy if exists "likes insert" on public.post_likes;
+create policy "likes insert" on public.post_likes for insert to authenticated with check (user_id = auth.uid() and exists (select 1 from public.posts p where p.id = post_id));
+drop policy if exists "likes delete" on public.post_likes;
+create policy "likes delete" on public.post_likes for delete to authenticated using (user_id = auth.uid());
+
+drop policy if exists "stories read" on public.stories;
+create policy "stories read" on public.stories for select to authenticated using (expires_at > now() and can_see(author_id));
+drop policy if exists "stories insert" on public.stories;
+create policy "stories insert" on public.stories for insert to authenticated with check (author_id = auth.uid());
+drop policy if exists "stories delete" on public.stories;
+create policy "stories delete" on public.stories for delete to authenticated using (author_id = auth.uid());
+
+drop policy if exists "usage own" on public.usage;
+create policy "usage own" on public.usage for select to authenticated using (user_id = auth.uid());
+
+-- ---------- ҮЙЛДЛҮҮД (RPC) ----------
+-- найзын хүсэлт илгээх (нөгөө тал аль хэдийн хүсэлт илгээсэн бол шууд найз болно)
+create or replace function public.send_friend_request(target uuid) returns text
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); r friend_requests;
+begin
+  if me is null or target is null or target = me then raise exception 'invalid'; end if;
+  if is_blocked_between(me, target) then raise exception 'blocked'; end if;
+  select * into r from friend_requests where least(from_id, to_id) = least(me, target) and greatest(from_id, to_id) = greatest(me, target);
+  if found then
+    if r.status = 'accepted' then return 'friends'; end if;
+    if r.to_id = me then update friend_requests set status = 'accepted' where id = r.id; return 'friends'; end if;
+    return 'pending';
+  end if;
+  insert into friend_requests (from_id, to_id) values (me, target);
+  return 'pending';
+end $$;
+
+create or replace function public.respond_friend_request(req bigint, accept boolean) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if accept then update friend_requests set status = 'accepted' where id = req and to_id = auth.uid() and status = 'pending';
+  else delete from friend_requests where id = req and (to_id = auth.uid() or from_id = auth.uid()) and status = 'pending'; end if;
+end $$;
+
+-- урилгын кодоор шууд найз болох
+create or replace function public.accept_invite(code text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); other uuid;
+begin
+  select id into other from profiles where invite_code = lower(trim(code));
+  if other is null then raise exception 'code_not_found'; end if;
+  if other = me then raise exception 'own_code'; end if;
+  if is_blocked_between(me, other) then raise exception 'blocked'; end if;
+  insert into friend_requests (from_id, to_id, status) values (other, me, 'accepted')
+    on conflict ((least(from_id, to_id)), (greatest(from_id, to_id))) do update set status = 'accepted';
+  return other;
+end $$;
+
+create or replace function public.new_invite_code() returns text
+language plpgsql security definer set search_path = public as $$
+declare c text := substr(md5(random()::text || clock_timestamp()::text), 1, 8);
+begin update profiles set invite_code = c where id = auth.uid(); return c; end $$;
+
+create or replace function public.remove_friend(other uuid) returns void
+language sql security definer set search_path = public as $$
+  delete from friend_requests where least(from_id, to_id) = least(auth.uid(), other) and greatest(from_id, to_id) = greatest(auth.uid(), other);
+$$;
+
+create or replace function public.block_user(other uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if other = auth.uid() then raise exception 'invalid'; end if;
+  insert into blocks (blocker, blocked) values (auth.uid(), other) on conflict do nothing;
+  perform remove_friend(other);
+end $$;
+create or replace function public.unblock_user(other uuid) returns void
+language sql security definer set search_path = public as $$
+  delete from blocks where blocker = auth.uid() and blocked = other;
+$$;
+
+-- 2 хүний чат нээх (байхгүй бол үүсгэнэ)
+create or replace function public.get_or_create_dm(other uuid) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); conv uuid;
+begin
+  if not are_friends(me, other) then raise exception 'not_friends'; end if;
+  if is_blocked_between(me, other) then raise exception 'blocked'; end if;
+  select c.id into conv from conversations c
+    join conversation_members a on a.conversation_id = c.id and a.user_id = me
+    join conversation_members b on b.conversation_id = c.id and b.user_id = other
+    where not c.is_group limit 1;
+  if conv is null then
+    insert into conversations (is_group, created_by) values (false, me) returning id into conv;
+    insert into conversation_members (conversation_id, user_id) values (conv, me), (conv, other);
+  end if;
+  return conv;
+end $$;
+
+-- бүлгийн чат үүсгэх (зөвхөн өөрийн найзуудыг нэмнэ)
+create or replace function public.create_group(title text, members uuid[]) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); conv uuid; m uuid;
+begin
+  if coalesce(trim(title), '') = '' then raise exception 'title_required'; end if;
+  if coalesce(array_length(members, 1), 0) < 1 then raise exception 'members_required'; end if;
+  insert into conversations (is_group, title, created_by) values (true, left(trim(title), 50), me) returning id into conv;
+  insert into conversation_members (conversation_id, user_id, role) values (conv, me, 'admin');
+  foreach m in array members loop
+    if m <> me and are_friends(me, m) and not is_blocked_between(me, m) then
+      insert into conversation_members (conversation_id, user_id) values (conv, m) on conflict do nothing;
+    end if;
+  end loop;
+  return conv;
+end $$;
+
+create or replace function public.add_group_members(conv uuid, members uuid[]) returns void
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); m uuid;
+begin
+  if not is_member(conv) or not exists (select 1 from conversations where id = conv and is_group) then raise exception 'not_allowed'; end if;
+  foreach m in array members loop
+    if are_friends(me, m) and not is_blocked_between(me, m) then
+      insert into conversation_members (conversation_id, user_id) values (conv, m) on conflict do nothing;
+    end if;
+  end loop;
+end $$;
+
+create or replace function public.leave_conversation(conv uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from conversation_members where conversation_id = conv and user_id = auth.uid();
+  delete from conversations c where c.id = conv and not exists (select 1 from conversation_members m where m.conversation_id = conv);
+end $$;
+
+create or replace function public.mark_read(conv uuid) returns void
+language sql security definer set search_path = public as $$
+  update conversation_members set last_read_at = now() where conversation_id = conv and user_id = auth.uid();
+$$;
+
+-- чатын жагсаалт: сүүлийн мессеж, уншаагүй тоо, гишүүдтэй
+create or replace function public.list_conversations() returns table (
+  id uuid, is_group boolean, title text, last_message_at timestamptz,
+  last_kind text, last_body text, last_sender uuid, unread bigint, members jsonb)
+language sql stable security definer set search_path = public as $$
+  select c.id, c.is_group, c.title, c.last_message_at,
+    lm.kind, lm.body, lm.sender_id,
+    (select count(*) from messages x where x.conversation_id = c.id and x.created_at > me.last_read_at and x.sender_id is distinct from auth.uid()),
+    (select jsonb_agg(jsonb_build_object('id', p.id, 'username', p.username, 'display_name', p.display_name, 'avatar', p.avatar))
+       from conversation_members cm join profiles p on p.id = cm.user_id where cm.conversation_id = c.id)
+  from conversation_members me
+  join conversations c on c.id = me.conversation_id
+  left join lateral (select kind, body, sender_id from messages m where m.conversation_id = c.id order by m.created_at desc limit 1) lm on true
+  where me.user_id = auth.uid()
+  order by c.last_message_at desc;
+$$;
+
+-- мессеж ирэхэд чатын «сүүлийн мессеж» цагийг шинэчилнэ
+create or replace function public.touch_conversation() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin update conversations set last_message_at = new.created_at where id = new.conversation_id; return new; end $$;
+drop trigger if exists on_message on public.messages;
+create trigger on_message after insert on public.messages for each row execute function public.touch_conversation();
+
+-- хэрэглээ тоолох (хамгийн их хэрэглэсэн үг, ерөөл, стикер)
+create or replace function public.bump_usage(k text, item text) returns void
+language sql security definer set search_path = public as $$
+  insert into usage (user_id, kind, item_id) values (auth.uid(), k, left(item, 40))
+  on conflict (user_id, kind, item_id) do update set uses = usage.uses + 1, last_used = now();
+$$;
+
+-- бүх хэрэглэгчийн дунд түгээмэл (зөвхөн нийт тоо, хувийн мэдээлэлгүй)
+create or replace function public.trending(days integer default 7) returns table (kind text, item_id text, total bigint)
+language sql stable security definer set search_path = public as $$
+  select kind, item_id, sum(uses)::bigint from usage
+  where last_used > now() - make_interval(days => days) and kind in ('phrase', 'sticker')
+  group by kind, item_id order by 3 desc limit 20;
+$$;
+
+-- бүртгэлээ бүрмөсөн устгах
+create or replace function public.delete_my_account() returns void
+language sql security definer set search_path = public, auth as $$
+  delete from auth.users where id = auth.uid();
+$$;
+
+-- RPC-г зөвхөн нэвтэрсэн хэрэглэгч дуудна
+do $$
+declare f text;
+begin
+  foreach f in array array[
+    'send_friend_request(uuid)', 'respond_friend_request(bigint,boolean)', 'accept_invite(text)', 'new_invite_code()',
+    'remove_friend(uuid)', 'block_user(uuid)', 'unblock_user(uuid)', 'get_or_create_dm(uuid)', 'create_group(text,uuid[])',
+    'add_group_members(uuid,uuid[])', 'leave_conversation(uuid)', 'mark_read(uuid)', 'list_conversations()',
+    'bump_usage(text,text)', 'trending(integer)', 'delete_my_account()',
+    'are_friends(uuid,uuid)', 'is_blocked_between(uuid,uuid)', 'is_member(uuid)', 'can_see(uuid)', 'can_send(uuid)']
+  loop
+    execute format('revoke execute on function public.%s from public, anon', f);
+    execute format('grant execute on function public.%s to authenticated', f);
+  end loop;
+end $$;
+
+-- ---------- БОДИТ ЦАГ (Realtime) ----------
+do $$
+declare t text;
+begin
+  foreach t in array array['messages', 'friend_requests', 'conversation_members'] loop
+    if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
+      execute format('alter publication supabase_realtime add table public.%I', t);
+    end if;
+  end loop;
+end $$;

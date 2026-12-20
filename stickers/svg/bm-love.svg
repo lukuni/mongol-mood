@@ -1,0 +1,10 @@
+<svg viewBox="-10 -6 200 206" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Хайртай шүү!">
+<ellipse cx="90" cy="192" rx="62" ry="6" fill="#0000001a"></ellipse>
+<ellipse cx="62" cy="182" rx="15" ry="9" fill="#e8673c" stroke="#3b2b24" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></ellipse><ellipse cx="118" cy="182" rx="15" ry="9" fill="#e8673c" stroke="#3b2b24" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></ellipse>
+<rect x="26" y="92" width="128" height="86" rx="16" fill="#fffaf1" stroke="#3b2b24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"></rect>
+<path d="M30 106h120" stroke="#2fa596" stroke-width="4" stroke-dasharray="10 6"></path>
+<path d="M16 100Q90 16 164 100Z" fill="#fffaf1" stroke="#3b2b24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"></path>
+<path d="M90 36v62M56 52l16 44M124 52l-16 44" stroke="#e8673c" stroke-width="3.5" stroke-linecap="round"></path>
+<path d="M40 166h100" stroke="#2fa596" stroke-width="4" stroke-dasharray="10 6"></path>
+<circle cx="90" cy="34" r="11" fill="#e0a93c" stroke="#3b2b24" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></circle>
+<ellipse cx="60" cy="145" rx="8" ry="4.6" fill="#f59a9a" opacity=".75"></ellipse><ellipse cx="120" cy="145" rx="8" ry="4.6" fill="#f59a9a" opacity=".75"></ellipse><path d="M72 143.35C55.900000000000006 133 58.2 119.2 66.25 119.2C69.7 119.2 72 122.65 72 124.95C72 122.65 74.3 119.2 77.75 119.2C85.8 119.2 88.1 133 72 143.35Z" fill="#ef5b6b"></path><path d="M108 143.35C91.9 133 94.2 119.2 102.25 119.2C105.7 119.2 108 122.65 108 124.95C108 122.65 110.3 119.2 113.75 119.2C121.8 119.2 124.1 133 108 143.35Z" fill="#ef5b6b"></path><path d="M82 146q8 13 16 0z" fill="#c94a3a" stroke="#3b2b24" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></path><path d="M154 62.8C137.2 52 139.6 37.6 148 37.6C151.6 37.6 154 41.2 154 43.6C154 41.2 156.4 37.6 160 37.6C168.4 37.6 170.8 52 154 62.8Z" fill="#ef5b6b"></path><path d="M22 74.1C9.4 66 11.2 55.2 17.5 55.2C20.2 55.2 22 57.9 22 59.7C22 57.9 23.8 55.2 26.5 55.2C32.8 55.2 34.6 66 22 74.1Z" fill="#f7a1ad"></path></svg>

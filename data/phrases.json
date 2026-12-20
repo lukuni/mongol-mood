@@ -1,0 +1,2019 @@
+{
+ "version": "1.0",
+ "updated": "2026-12-20",
+ "categories": [
+  {
+   "id": "greet",
+   "label": "Мэндчилгээ"
+  },
+  {
+   "id": "thanks",
+   "label": "Талархал"
+  },
+  {
+   "id": "sorry",
+   "label": "Уучлал"
+  },
+  {
+   "id": "wish",
+   "label": "Ерөөл, баяр ёслол"
+  },
+  {
+   "id": "tsagaan",
+   "label": "Цагаан сар"
+  },
+  {
+   "id": "naadam",
+   "label": "Наадам"
+  },
+  {
+   "id": "family",
+   "label": "Гэр бүл, хурим"
+  },
+  {
+   "id": "newb",
+   "label": "Шинэ эхлэл"
+  },
+  {
+   "id": "work",
+   "label": "Сурлага, ажил"
+  },
+  {
+   "id": "travel",
+   "label": "Аялал, зам"
+  },
+  {
+   "id": "health",
+   "label": "Эрүүл мэнд"
+  },
+  {
+   "id": "cheer",
+   "label": "Урам зориг"
+  },
+  {
+   "id": "love",
+   "label": "Хайр, нөхөрлөл"
+  },
+  {
+   "id": "food",
+   "label": "Идээ, зочломтгой"
+  },
+  {
+   "id": "bye",
+   "label": "Салах ёс"
+  },
+  {
+   "id": "condol",
+   "label": "Эмгэнэл"
+  },
+  {
+   "id": "prov",
+   "label": "Зүйр цэцэн үг"
+  },
+  {
+   "id": "custom",
+   "label": "Ёс заншил"
+  }
+ ],
+ "sources": {
+  "trad": "Уламжлалт хэллэг",
+  "modern": "Өнөөгийн хэллэг",
+  "mm": "Mongol Mood-ын зохиосон"
+ },
+ "phrases": [
+  {
+   "id": "greet-001",
+   "cat": "greet",
+   "mn": "Сайн байна уу?",
+   "en": "Hello (polite form)",
+   "use": "Хүндэтгэлтэй мэндчилгээ — ахмад, танихгүй хүнд.",
+   "reply": "Сайн, сайн байна уу?",
+   "src": "trad",
+   "intents": [
+    "greet"
+   ]
+  },
+  {
+   "id": "greet-002",
+   "cat": "greet",
+   "mn": "Сайн уу?",
+   "en": "Hi",
+   "use": "Найз нөхөд, үе тэнгийнхэндээ.",
+   "reply": "Сайн, сайн уу?",
+   "src": "trad",
+   "intents": [
+    "greet"
+   ]
+  },
+  {
+   "id": "greet-003",
+   "cat": "greet",
+   "mn": "Мэнд сайн уу?",
+   "en": "Are you well?",
+   "use": "Уламжлалт, хүндэтгэлтэй хэлбэр.",
+   "reply": "Сайн, сайн. Та мэнд сайн уу?",
+   "src": "trad",
+   "intents": [
+    "greet"
+   ]
+  },
+  {
+   "id": "greet-004",
+   "cat": "greet",
+   "mn": "Сонин сайхан юу байна?",
+   "en": "What's new?",
+   "use": "Мэндэлсний дараа асуудаг.",
+   "reply": "Тайван байна. Танайд сонин юу байна?",
+   "origin": "Нүүдэлчид хол газраас ирсэн хүнээс сонин сураг асуудаг байсан. «Тайван» гэдэг нь муу мэдээгүй, бүх юм хэвийн гэсэн утга.",
+   "src": "trad",
+   "intents": [
+    "greet"
+   ]
+  },
+  {
+   "id": "greet-005",
+   "cat": "greet",
+   "mn": "Сайхан хаваржиж байна уу?",
+   "en": "Are you having a good spring?",
+   "use": "Хаврын улирлын мэндчилгээ.",
+   "reply": "Сайхан хаваржиж байна. Та сайхан хаваржиж байна уу?",
+   "origin": "Нүүдэлчид улирал бүр хаваржаа, зуслан, намаржаа, өвөлжөөндөө нүүдэг тул тухайн улирлаа хэрхэн өнгөрөөж буйг асууж мэндэлдэг.",
+   "src": "trad",
+   "intents": [
+    "greet"
+   ],
+   "season": "spring"
+  },
+  {
+   "id": "greet-006",
+   "cat": "greet",
+   "mn": "Сайхан зусаж байна уу?",
+   "en": "Are you having a good summer?",
+   "use": "Зуны улирлын мэндчилгээ.",
+   "reply": "Сайхан зусаж байна. Та сайхан зусаж байна уу?",
+   "origin": "Нүүдэлчид улирал бүр хаваржаа, зуслан, намаржаа, өвөлжөөндөө нүүдэг тул тухайн улирлаа хэрхэн өнгөрөөж буйг асууж мэндэлдэг.",
+   "src": "trad",
+   "intents": [
+    "greet"
+   ],
+   "season": "summer"
+  },
+  {
+   "id": "greet-007",
+   "cat": "greet",
+   "mn": "Сайхан намаржиж байна уу?",
+   "en": "Are you having a good autumn?",
+   "use": "Намрын улирлын мэндчилгээ.",
+   "reply": "Сайхан намаржиж байна. Та сайхан намаржиж байна уу?",
+   "origin": "Нүүдэлчид улирал бүр хаваржаа, зуслан, намаржаа, өвөлжөөндөө нүүдэг тул тухайн улирлаа хэрхэн өнгөрөөж буйг асууж мэндэлдэг.",
+   "src": "trad",
+   "intents": [
+    "greet"
+   ],
+   "season": "autumn"
+  },
+  {
+   "id": "greet-008",
+   "cat": "greet",
+   "mn": "Сайхан өвөлжиж байна уу?",
+   "en": "Are you having a good winter?",
+   "use": "Өвлийн улирлын мэндчилгээ.",
+   "reply": "Сайхан өвөлжиж байна. Та сайхан өвөлжиж байна уу?",
+   "origin": "Нүүдэлчид улирал бүр хаваржаа, зуслан, намаржаа, өвөлжөөндөө нүүдэг тул тухайн улирлаа хэрхэн өнгөрөөж буйг асууж мэндэлдэг.",
+   "src": "trad",
+   "intents": [
+    "greet",
+    "cold"
+   ],
+   "season": "winter"
+  },
+  {
+   "id": "greet-009",
+   "cat": "greet",
+   "mn": "Мал сүрэг тарган тавтай юу?",
+   "en": "Is your livestock fat and well?",
+   "use": "Хөдөө малчин айлд очиход.",
+   "reply": "Тарган тавтай. Танайх мал сүрэг тарган тавтай юу?",
+   "origin": "Малчин айлын амьдрал малаас шууд хамаардаг тул малын мэндийг асуух нь мэндчилгээний салшгүй хэсэг болжээ.",
+   "src": "trad",
+   "intents": [
+    "greet"
+   ]
+  },
+  {
+   "id": "greet-010",
+   "cat": "greet",
+   "mn": "Нохой хорио!",
+   "en": "Hold the dog! (called out when arriving at a ger)",
+   "use": "Хөдөө айлд очихдоо гэрээс зайтай зогсоод дууддаг.",
+   "origin": "Хөдөөгийн айлын нохой гэрээ манадаг тул зочин шууд дөхөлгүй, гэрээс зайтай зогсоод эзнийг дуудаж нохойг нь хориулдаг ёс.",
+   "src": "trad",
+   "intents": [
+    "greet"
+   ]
+  },
+  {
+   "id": "greet-011",
+   "cat": "greet",
+   "mn": "Өглөөний мэнд!",
+   "en": "Good morning!",
+   "use": "Өглөө уулзахад, өглөөний мессежинд.",
+   "reply": "Өглөөний мэнд! Сайхан амарсан уу?",
+   "src": "modern",
+   "intents": [
+    "morning"
+   ]
+  },
+  {
+   "id": "greet-012",
+   "cat": "greet",
+   "mn": "Сайхан амарсан уу?",
+   "en": "Did you sleep well?",
+   "use": "Өглөө ойр дотны хүнээсээ асуудаг.",
+   "reply": "Сайхан амарсан. Та сайхан амарсан уу?",
+   "src": "trad",
+   "intents": [
+    "morning"
+   ]
+  },
+  {
+   "id": "greet-013",
+   "cat": "greet",
+   "mn": "Оройн мэнд!",
+   "en": "Good evening!",
+   "use": "Орой уулзахад.",
+   "reply": "Оройн мэнд!",
+   "src": "modern",
+   "intents": [
+    "greet"
+   ]
+  },
+  {
+   "id": "greet-014",
+   "cat": "greet",
+   "mn": "Ажил төрөл сайн уу?",
+   "en": "How is your work going?",
+   "use": "Танилтайгаа уулзахад.",
+   "reply": "Сайн, тайван байна.",
+   "src": "trad",
+   "intents": [
+    "greet"
+   ]
+  },
+  {
+   "id": "greet-015",
+   "cat": "greet",
+   "mn": "Таны бие сайн уу?",
+   "en": "How is your health?",
+   "use": "Ахмад хүн, удаан уулзаагүй хүнээс асуухад.",
+   "reply": "Сайн, сайн. Таны бие сайн уу?",
+   "src": "trad",
+   "intents": [
+    "greet"
+   ]
+  },
+  {
+   "id": "greet-016",
+   "cat": "greet",
+   "mn": "Танайхан сайн уу?",
+   "en": "Is your family well?",
+   "use": "Гэр бүлийнх нь мэндийг асуухад.",
+   "reply": "Сайн, сайн. Танайхан сайн уу?",
+   "src": "trad",
+   "intents": [
+    "greet"
+   ]
+  },
+  {
+   "id": "greet-017",
+   "cat": "greet",
+   "mn": "Удаан уулзсангүй!",
+   "en": "Long time no see!",
+   "use": "Удаан уулзаагүй найзтайгаа.",
+   "reply": "Тийм ээ, их санасан шүү!",
+   "src": "modern",
+   "intents": [
+    "greet",
+    "miss"
+   ]
+  },
+  {
+   "id": "greet-018",
+   "cat": "greet",
+   "mn": "Тавтай морилно уу!",
+   "en": "Welcome!",
+   "use": "Зочин угтахад.",
+   "reply": "Баярлалаа!",
+   "src": "trad",
+   "intents": [
+    "greet"
+   ]
+  },
+  {
+   "id": "greet-019",
+   "cat": "greet",
+   "mn": "Ороорой, суугаарай",
+   "en": "Come in, have a seat",
+   "use": "Гэрийн эзэн зочныг угтахдаа.",
+   "origin": "Монгол айл ирсэн хүнийг юуны өмнө цайгаар дайлдаг. Зочныг хоосон буцаадаггүй нь зочломтгой ёсны үндэс.",
+   "src": "trad",
+   "intents": [
+    "greet"
+   ]
+  },
+  {
+   "id": "greet-020",
+   "cat": "greet",
+   "mn": "Аян замдаа сайн явж ирэв үү?",
+   "en": "Did you have a good journey?",
+   "use": "Холоос ирсэн хүнийг угтахад.",
+   "reply": "Сайн явж ирлээ.",
+   "src": "trad",
+   "intents": [
+    "back"
+   ]
+  },
+  {
+   "id": "greet-021",
+   "cat": "greet",
+   "mn": "Ирсэнд чинь баяртай байна!",
+   "en": "So glad you're back!",
+   "use": "Буцаж ирсэн найздаа.",
+   "src": "modern",
+   "intents": [
+    "back"
+   ]
+  },
+  {
+   "id": "greet-022",
+   "cat": "greet",
+   "mn": "Сайн явж ирэв үү?",
+   "en": "Did you get here safely?",
+   "use": "Аяллаас буцаж ирсэн хүнд.",
+   "reply": "Сайн, сайн. Сайхан явж ирлээ.",
+   "src": "trad",
+   "intents": [
+    "back"
+   ]
+  },
+  {
+   "id": "thanks-001",
+   "cat": "thanks",
+   "mn": "Баярлалаа",
+   "en": "Thank you",
+   "use": "Өдөр тутмын талархал.",
+   "reply": "Зүгээр ээ / Буян нь дэлгэрэг!",
+   "src": "trad",
+   "intents": []
+  },
+  {
+   "id": "thanks-002",
+   "cat": "thanks",
+   "mn": "Их баярлалаа!",
+   "en": "Thank you very much!",
+   "use": "Чин сэтгэлээсээ талархахад.",
+   "reply": "Буян нь дэлгэрэг!",
+   "src": "trad",
+   "intents": []
+  },
+  {
+   "id": "thanks-003",
+   "cat": "thanks",
+   "mn": "Талархлаа",
+   "en": "I'm grateful",
+   "use": "Албан, хүндэтгэлтэй талархал.",
+   "src": "trad",
+   "intents": []
+  },
+  {
+   "id": "thanks-004",
+   "cat": "thanks",
+   "mn": "Буян нь дэлгэрэг!",
+   "en": "May the merit of it spread!",
+   "use": "«Баярлалаа» гэсэн хүнд хариулахад.",
+   "origin": "«Буян» гэдэг үг санскритын «пуньяа» (сайн үйлийн үр) гэсэн ойлголтоос гаралтай. Сайн үйл хийсэн хүний буян улам өргөжин дэлгэрэхийг ерөөсөн монгол хариу.",
+   "src": "trad",
+   "intents": [
+    "thanks"
+   ]
+  },
+  {
+   "id": "thanks-005",
+   "cat": "thanks",
+   "mn": "Зүгээр ээ",
+   "en": "You're welcome / It's nothing",
+   "use": "Талархалд энгийнээр хариулахад.",
+   "src": "modern",
+   "intents": [
+    "thanks",
+    "sorry"
+   ]
+  },
+  {
+   "id": "thanks-006",
+   "cat": "thanks",
+   "mn": "Сүү цагаан сэтгэлд тань баярлалаа",
+   "en": "Thank you for your pure, milk-white heart",
+   "use": "Чин сэтгэлийн тусламжид гүн талархахад.",
+   "origin": "Цагаан өнгө монголчуудад ариун, гэгээн сэтгэлийн бэлгэдэл. Цагаан идээг хамгийн хүндтэйд тооцдог.",
+   "src": "trad",
+   "intents": []
+  },
+  {
+   "id": "thanks-007",
+   "cat": "thanks",
+   "mn": "Ачийг тань мартахгүй",
+   "en": "I will never forget your kindness",
+   "use": "Их тус хүртсэн үедээ.",
+   "src": "trad",
+   "intents": []
+  },
+  {
+   "id": "thanks-008",
+   "cat": "thanks",
+   "mn": "Тусалсанд баярлалаа",
+   "en": "Thanks for your help",
+   "use": "Тусламж авсны дараа.",
+   "reply": "Тусалж чадсандаа баяртай байна.",
+   "src": "modern",
+   "intents": []
+  },
+  {
+   "id": "thanks-009",
+   "cat": "thanks",
+   "mn": "Санаа тавьсанд баярлалаа",
+   "en": "Thanks for caring",
+   "use": "Хэн нэгэн таны төлөө санаа зовоход.",
+   "src": "modern",
+   "intents": []
+  },
+  {
+   "id": "thanks-010",
+   "cat": "thanks",
+   "mn": "Тусалж чадсандаа баяртай байна",
+   "en": "Glad I could help",
+   "use": "Талархалд хариулахад.",
+   "src": "modern",
+   "intents": [
+    "thanks"
+   ]
+  },
+  {
+   "id": "sorry-001",
+   "cat": "sorry",
+   "mn": "Уучлаарай",
+   "en": "Sorry / Excuse me",
+   "use": "Өдөр тутамд.",
+   "reply": "Зүгээр ээ.",
+   "src": "trad",
+   "intents": []
+  },
+  {
+   "id": "sorry-002",
+   "cat": "sorry",
+   "mn": "Өршөөгөөрэй",
+   "en": "Please forgive me",
+   "use": "Илүү гүн, чин сэтгэлийн уучлал.",
+   "src": "trad",
+   "intents": []
+  },
+  {
+   "id": "sorry-003",
+   "cat": "sorry",
+   "mn": "Санаандгүй болчихлоо, уучлаарай",
+   "en": "I didn't mean it, sorry",
+   "use": "Санамсаргүй алдаа гаргасан үед.",
+   "reply": "Зүгээр ээ, санаа бүү зов.",
+   "src": "modern",
+   "intents": []
+  },
+  {
+   "id": "sorry-004",
+   "cat": "sorry",
+   "mn": "Хоцорчихлоо, уучлаарай",
+   "en": "Sorry I'm late",
+   "use": "Хоцорсон үедээ.",
+   "src": "modern",
+   "intents": []
+  },
+  {
+   "id": "sorry-005",
+   "cat": "sorry",
+   "mn": "Зүгээр ээ, санаа бүү зов",
+   "en": "It's fine, don't worry",
+   "use": "Уучлал гуйсан хүнд.",
+   "src": "modern",
+   "intents": [
+    "sorry"
+   ]
+  },
+  {
+   "id": "wish-001",
+   "cat": "wish",
+   "mn": "Төрсөн өдрийн мэнд хүргэе!",
+   "en": "Happy birthday!",
+   "use": "Төрсөн өдрөөр.",
+   "reply": "Баярлалаа!",
+   "src": "modern",
+   "intents": [
+    "birthday"
+   ]
+  },
+  {
+   "id": "wish-002",
+   "cat": "wish",
+   "mn": "Насан урт, буян хишиг дэлгэр байх болтугай!",
+   "en": "May your life be long and your blessings abundant!",
+   "use": "Төрсөн өдөр, ой тэмдэглэх үед.",
+   "origin": "«…болтугай» нь ерөөлийн уламжлалт төгсгөл. «Хишиг» — заяа, ач тус, хүртэх ёстой сайн сайхан.",
+   "src": "trad",
+   "intents": [
+    "birthday"
+   ]
+  },
+  {
+   "id": "wish-003",
+   "cat": "wish",
+   "mn": "Эрүүл энх, сайн сайхан бүхнийг хүсье",
+   "en": "Wishing you health and all good things",
+   "use": "Ямар ч баярт тохирох түгээмэл ерөөл.",
+   "src": "modern",
+   "intents": [
+    "birthday",
+    "congrats",
+    "wedding",
+    "newjob"
+   ]
+  },
+  {
+   "id": "wish-004",
+   "cat": "wish",
+   "mn": "Хүссэн бүхэн тань биелэх болтугай",
+   "en": "May all your wishes come true",
+   "use": "Төрсөн өдөр, шинэ жил.",
+   "src": "trad",
+   "intents": [
+    "birthday",
+    "tsagaan"
+   ]
+  },
+  {
+   "id": "wish-005",
+   "cat": "wish",
+   "mn": "Хийморь тань сэргэх болтугай!",
+   "en": "May your wind horse soar!",
+   "use": "Амжилт гаргасан, шинэ зорилго тавьсан хүнд.",
+   "origin": "«Хийморь» — хүний аз, сүр сүлд, эрч хүчийг хийсч буй мориор бэлгэдсэн ойлголт. «Хийморь сэргэх» нь аз, эрч хүч нэмэгдэхийг хэлнэ.",
+   "src": "trad",
+   "intents": [
+    "congrats",
+    "exam",
+    "newjob"
+   ]
+  },
+  {
+   "id": "wish-006",
+   "cat": "wish",
+   "mn": "Хийморь лундаа тань үргэлж өндөр байх болтугай",
+   "en": "May your fortune always ride high",
+   "use": "Хүндэтгэлтэй ерөөл.",
+   "origin": "«Хийморь» — хүний аз, сүр сүлд, эрч хүчийг хийсч буй мориор бэлгэдсэн ойлголт. «Хийморь сэргэх» нь аз, эрч хүч нэмэгдэхийг хэлнэ.",
+   "src": "trad",
+   "intents": [
+    "congrats",
+    "birthday"
+   ]
+  },
+  {
+   "id": "wish-007",
+   "cat": "wish",
+   "mn": "Өлзий хутагтай байх болтугай",
+   "en": "May you be blessed with good fortune",
+   "use": "Ямар ч сайн үйлсийн эхэнд.",
+   "origin": "«Өлзий» — аз жаргал, бэлгэ дэмбэрлийн бэлгэдэл. Өлзий хээ эхлэл төгсгөлгүй хэлхээтэй тул мөнхийн аз жаргалыг илэрхийлдэг.",
+   "src": "trad",
+   "intents": [
+    "congrats",
+    "newjob",
+    "home"
+   ]
+  },
+  {
+   "id": "wish-008",
+   "cat": "wish",
+   "mn": "Баяр хүргэе!",
+   "en": "Congratulations!",
+   "use": "Амжилт, сайн мэдээ сонсохдоо.",
+   "reply": "Баярлалаа!",
+   "src": "modern",
+   "intents": [
+    "congrats"
+   ]
+  },
+  {
+   "id": "wish-009",
+   "cat": "wish",
+   "mn": "Амжилтын баяр хүргэе!",
+   "en": "Congratulations on your success!",
+   "use": "Шалгалт, тэмцээн, ажлын амжилтад.",
+   "src": "modern",
+   "intents": [
+    "congrats"
+   ]
+  },
+  {
+   "id": "wish-010",
+   "cat": "wish",
+   "mn": "Аз жаргал, амжилт хүсье",
+   "en": "Wishing you happiness and success",
+   "use": "Түгээмэл ерөөл.",
+   "src": "modern",
+   "intents": [
+    "birthday",
+    "congrats",
+    "wedding"
+   ]
+  },
+  {
+   "id": "wish-011",
+   "cat": "wish",
+   "mn": "Ерөөсөн ёсоор болох болтугай",
+   "en": "May it be just as wished",
+   "use": "Ерөөлийн төгсгөлд нэмж хэлдэг.",
+   "origin": "«…болтугай» нь ерөөлийн уламжлалт төгсгөл. «Хишиг» — заяа, ач тус, хүртэх ёстой сайн сайхан.",
+   "src": "trad",
+   "intents": [
+    "birthday",
+    "wedding",
+    "tsagaan",
+    "congrats"
+   ]
+  },
+  {
+   "id": "wish-012",
+   "cat": "wish",
+   "mn": "Ойн баярын мэнд хүргэе!",
+   "en": "Happy anniversary!",
+   "use": "Байгууллага, гэр бүлийн ойгоор.",
+   "src": "modern",
+   "intents": [
+    "congrats"
+   ]
+  },
+  {
+   "id": "wish-013",
+   "cat": "wish",
+   "mn": "Шинэ оны мэнд хүргэе!",
+   "en": "Happy New Year!",
+   "use": "1-р сарын 1-ний шинэ жилээр.",
+   "src": "modern",
+   "intents": [
+    "congrats"
+   ]
+  },
+  {
+   "id": "wish-014",
+   "cat": "wish",
+   "mn": "Төгсөлтийн баяр хүргэе!",
+   "en": "Happy graduation!",
+   "use": "Сургууль төгссөн хүнд.",
+   "src": "modern",
+   "intents": [
+    "congrats"
+   ]
+  },
+  {
+   "id": "wish-015",
+   "cat": "wish",
+   "mn": "Эх үрсийн баярын мэнд хүргэе!",
+   "en": "Happy Mother and Child Day!",
+   "use": "6-р сарын 1-нд.",
+   "src": "modern",
+   "intents": [
+    "congrats"
+   ]
+  },
+  {
+   "id": "wish-016",
+   "cat": "wish",
+   "mn": "Эмэгтэйчүүдийн баярын мэнд хүргэе!",
+   "en": "Happy Women's Day!",
+   "use": "3-р сарын 8-нд.",
+   "src": "modern",
+   "intents": [
+    "congrats"
+   ]
+  },
+  {
+   "id": "wish-017",
+   "cat": "wish",
+   "mn": "Эрэгтэйчүүдийн баярын мэнд хүргэе!",
+   "en": "Happy Men's Day!",
+   "use": "3-р сарын 18-нд.",
+   "src": "modern",
+   "intents": [
+    "congrats"
+   ]
+  },
+  {
+   "id": "tsagaan-001",
+   "cat": "tsagaan",
+   "mn": "Сар шинийн мэнд хүргэе!",
+   "en": "Happy Lunar New Year!",
+   "use": "Цагаан сарын түгээмэл мэндчилгээ.",
+   "reply": "Сар шинийн мэнд!",
+   "src": "trad",
+   "intents": [
+    "tsagaan"
+   ]
+  },
+  {
+   "id": "tsagaan-002",
+   "cat": "tsagaan",
+   "mn": "Амар байна уу?",
+   "en": "Are you at peace? (greeting to an elder)",
+   "use": "Золгохдоо дүү нь ахынхаа тохойг доороос нь түшиж асууна.",
+   "reply": "Амар байна. Та амар байна уу?",
+   "origin": "Цагаан сараар золгохдоо залуу нь ахмадынхаа тохойг доороос нь түшиж «Амар байна уу?» гэдэг. Ахмад нь «Амар байна» гэж хариулна.",
+   "src": "trad",
+   "intents": [
+    "tsagaan"
+   ]
+  },
+  {
+   "id": "tsagaan-003",
+   "cat": "tsagaan",
+   "mn": "Сайхан шинэлж байна уу?",
+   "en": "Are you celebrating the new year well?",
+   "use": "Цагаан сарын үеэр уулзахад.",
+   "reply": "Сайхан шинэлж байна.",
+   "src": "trad",
+   "intents": [
+    "tsagaan"
+   ]
+  },
+  {
+   "id": "tsagaan-004",
+   "cat": "tsagaan",
+   "mn": "Сайхан битүүлээрэй",
+   "en": "Have a good Bituun (New Year's Eve)",
+   "use": "Битүүний өдөр.",
+   "origin": "Битүүн — Цагаан сарын өмнөх үдэш. Хуучин жилээ үдэж, цадталаа идэж, өр ширээ барагдуулж, шинэ жилийг цэвэр эхлүүлдэг.",
+   "src": "trad",
+   "intents": [
+    "tsagaan"
+   ]
+  },
+  {
+   "id": "tsagaan-005",
+   "cat": "tsagaan",
+   "mn": "Мал сүрэг тарган тавтай өвөлжиж байна уу?",
+   "en": "Are your herds wintering well?",
+   "use": "Цагаан сараар малчин айлд.",
+   "reply": "Тарган тавтай өвөлжиж байна.",
+   "origin": "Малчин айлын амьдрал малаас шууд хамаардаг тул малын мэндийг асуух нь мэндчилгээний салшгүй хэсэг болжээ.",
+   "src": "trad",
+   "intents": [
+    "tsagaan"
+   ]
+  },
+  {
+   "id": "tsagaan-006",
+   "cat": "tsagaan",
+   "mn": "Сайхан хаваржаарай",
+   "en": "Have a good spring",
+   "use": "Цагаан сараар айлаас гарахдаа.",
+   "origin": "Нүүдэлчид улирал бүр хаваржаа, зуслан, намаржаа, өвөлжөөндөө нүүдэг тул тухайн улирлаа хэрхэн өнгөрөөж буйг асууж мэндэлдэг.",
+   "src": "trad",
+   "intents": [
+    "tsagaan",
+    "bye"
+   ]
+  },
+  {
+   "id": "tsagaan-007",
+   "cat": "tsagaan",
+   "mn": "Мал сүрэг тань өсөж, айл гэр тань өнөр өтгөн байх болтугай",
+   "en": "May your herds grow and your family flourish",
+   "use": "Ахмадууд залууст ерөөхөд.",
+   "origin": "«Өнөр өтгөн» — үр хүүхэд, ач зээ олонтой, айл гэр өргөн дэлгэр байхыг хэлдэг.",
+   "src": "trad",
+   "intents": [
+    "tsagaan"
+   ]
+  },
+  {
+   "id": "tsagaan-008",
+   "cat": "tsagaan",
+   "mn": "Шинэ жилд шинэ сайхан бүхнийг хүсье",
+   "en": "Wishing you all the best in the new year",
+   "use": "Цагаан сар, шинэ жилийн мессежинд.",
+   "src": "modern",
+   "intents": [
+    "tsagaan"
+   ]
+  },
+  {
+   "id": "naadam-001",
+   "cat": "naadam",
+   "mn": "Наадмын баярын мэнд хүргэе!",
+   "en": "Happy Naadam!",
+   "use": "7-р сарын 11–13-нд.",
+   "origin": "Эрийн гурван наадам — бөх, морь уралдаан, сур харваа. Наадам нь эрт үеэс улс, нутгийн их баяр байжээ.",
+   "src": "modern",
+   "intents": [
+    "naadam"
+   ]
+  },
+  {
+   "id": "naadam-002",
+   "cat": "naadam",
+   "mn": "Сайхан наадаарай!",
+   "en": "Enjoy Naadam!",
+   "use": "Наадамд явж буй хүнд.",
+   "origin": "Эрийн гурван наадам — бөх, морь уралдаан, сур харваа. Наадам нь эрт үеэс улс, нутгийн их баяр байжээ.",
+   "src": "modern",
+   "intents": [
+    "naadam"
+   ]
+  },
+  {
+   "id": "naadam-003",
+   "cat": "naadam",
+   "mn": "Хурдан морь тань түрүүлэх болтугай!",
+   "en": "May your racehorse come first!",
+   "use": "Уяач, морь уралдуулж буй айлд.",
+   "origin": "Эрийн гурван наадам — бөх, морь уралдаан, сур харваа. Наадам нь эрт үеэс улс, нутгийн их баяр байжээ.",
+   "src": "trad",
+   "intents": [
+    "naadam"
+   ]
+  },
+  {
+   "id": "family-001",
+   "cat": "family",
+   "mn": "Нялх үрийн мэнд хүргэе!",
+   "en": "Congratulations on your newborn!",
+   "use": "Хүүхэд мэндэлсэн айлд.",
+   "reply": "Баярлалаа!",
+   "src": "trad",
+   "intents": [
+    "baby"
+   ]
+  },
+  {
+   "id": "family-002",
+   "cat": "family",
+   "mn": "Хүүхэд тань эрүүл саруул өсөх болтугай",
+   "en": "May your child grow up healthy and bright",
+   "use": "Нялх хүүхэдтэй айлд.",
+   "src": "trad",
+   "intents": [
+    "baby"
+   ]
+  },
+  {
+   "id": "family-003",
+   "cat": "family",
+   "mn": "Өнөр өтгөн, өлзий хутагтай гэр бүл болох болтугай",
+   "en": "May your family be large, happy and blessed",
+   "use": "Хурим, гэр бүл болсон хосод.",
+   "origin": "«Өлзий» — аз жаргал, бэлгэ дэмбэрлийн бэлгэдэл. Өлзий хээ эхлэл төгсгөлгүй хэлхээтэй тул мөнхийн аз жаргалыг илэрхийлдэг.",
+   "src": "trad",
+   "intents": [
+    "wedding",
+    "baby"
+   ]
+  },
+  {
+   "id": "family-004",
+   "cat": "family",
+   "mn": "Гал голомт тань өрнөх болтугай",
+   "en": "May your hearth fire burn ever brighter",
+   "use": "Шинэ гэр бүл, шинэ гэрт орсон хүнд.",
+   "origin": "Гэрийн голд асдаг гал голомт нь гэр бүл, удмын залгамжийн бэлгэдэл. «Гал голомт өрнөх» нь айл өрх өсөн дэлгэрэхийг ерөөсөн үг.",
+   "src": "trad",
+   "intents": [
+    "wedding",
+    "home"
+   ]
+  },
+  {
+   "id": "family-005",
+   "cat": "family",
+   "mn": "Хуримын баяр хүргэе!",
+   "en": "Congratulations on your wedding!",
+   "use": "Хурим хийсэн хосод.",
+   "src": "modern",
+   "intents": [
+    "wedding"
+   ]
+  },
+  {
+   "id": "family-006",
+   "cat": "family",
+   "mn": "Насан туршдаа хайр сэтгэлээ хадгалж, хамтдаа өтлөх болтугай",
+   "en": "May you keep your love all your lives and grow old together",
+   "use": "Шинэ хосод.",
+   "src": "modern",
+   "intents": [
+    "wedding",
+    "love"
+   ]
+  },
+  {
+   "id": "family-007",
+   "cat": "family",
+   "mn": "Ач гучаа харж, аз жаргалтай өтлөх болтугай",
+   "en": "May you see your grandchildren and great-grandchildren and age happily",
+   "use": "Ахмад настанд ерөөхөд.",
+   "origin": "«Өнөр өтгөн» — үр хүүхэд, ач зээ олонтой, айл гэр өргөн дэлгэр байхыг хэлдэг.",
+   "src": "trad",
+   "intents": [
+    "birthday",
+    "tsagaan"
+   ]
+  },
+  {
+   "id": "family-008",
+   "cat": "family",
+   "mn": "Үсний найрын мэнд хүргэе!",
+   "en": "Congratulations on the hair-cutting ceremony!",
+   "use": "Хүүхдийн даахь үргээх ёслолд.",
+   "origin": "Хүүхдийн анх удаа үс үргээх ёслол (үсний найр, даахь үргээх) нь 2–5 насанд хийгддэг. Ах дүү, хамаатан садан нь хүүхдийн үсийг хайчилж, бэлэг өгч ерөөдөг.",
+   "src": "trad",
+   "intents": [
+    "baby",
+    "congrats"
+   ]
+  },
+  {
+   "id": "newb-001",
+   "cat": "newb",
+   "mn": "Сайхан хуучраарай!",
+   "en": "May you wear it out well! (said about new things)",
+   "use": "Найз чинь шинэ хувцас, гутал өмссөн үед.",
+   "reply": "Баярлалаа!",
+   "origin": "Шинэ эд зүйлийг удаан, сайн эдэлж, элээтэл хэрэглээрэй гэж ерөөсөн хөгжилтэй бэлгэдлийн үг.",
+   "src": "trad",
+   "intents": [
+    "newthing"
+   ]
+  },
+  {
+   "id": "newb-002",
+   "cat": "newb",
+   "mn": "Ёстой гоё харагдаж байна!",
+   "en": "Looks really great!",
+   "use": "Найзынхаа шинэ зүйлийг магтахад.",
+   "src": "modern",
+   "intents": [
+    "newthing"
+   ]
+  },
+  {
+   "id": "newb-003",
+   "cat": "newb",
+   "mn": "Сайхан эдлээрэй",
+   "en": "Enjoy using it",
+   "use": "Шинэ эд зүйл авсан хүнд.",
+   "src": "modern",
+   "intents": [
+    "newthing"
+   ]
+  },
+  {
+   "id": "newb-004",
+   "cat": "newb",
+   "mn": "Шинэ гэрийн мэнд хүргэе!",
+   "en": "Congratulations on your new home!",
+   "use": "Шинэ байр, гэрт орсон хүнд.",
+   "src": "modern",
+   "intents": [
+    "home"
+   ]
+  },
+  {
+   "id": "newb-005",
+   "cat": "newb",
+   "mn": "Шинэ гэрт тань аз жаргал дүүрэн байх болтугай",
+   "en": "May your new home be full of happiness",
+   "use": "Шинэ гэрт орсон айлд.",
+   "origin": "Гэрийн голд асдаг гал голомт нь гэр бүл, удмын залгамжийн бэлгэдэл. «Гал голомт өрнөх» нь айл өрх өсөн дэлгэрэхийг ерөөсөн үг.",
+   "src": "trad",
+   "intents": [
+    "home"
+   ]
+  },
+  {
+   "id": "newb-006",
+   "cat": "newb",
+   "mn": "Шинэ нутаг тань буянтай, ус бэлчээр нь элбэг байг",
+   "en": "May your new land be blessed, with plenty of water and pasture",
+   "use": "Нүүсэн, шинэ газар очсон хүнд.",
+   "origin": "Нүүдэлчид шинэ нутагт буухдаа ус, бэлчээр, салхины зүг, нар тусахыг эхэлж хардаг байсан.",
+   "src": "mm",
+   "intents": [
+    "home",
+    "travel"
+   ]
+  },
+  {
+   "id": "newb-007",
+   "cat": "newb",
+   "mn": "Ажил үйлс тань бүтэмжтэй байх болтугай",
+   "en": "May your work be fruitful",
+   "use": "Шинэ ажил, бизнес эхлүүлсэн хүнд.",
+   "src": "trad",
+   "intents": [
+    "newjob"
+   ]
+  },
+  {
+   "id": "newb-008",
+   "cat": "newb",
+   "mn": "Шинэ ажлын амжилт хүсье!",
+   "en": "Good luck at your new job!",
+   "use": "Шинэ ажилд орсон хүнд.",
+   "src": "modern",
+   "intents": [
+    "newjob"
+   ]
+  },
+  {
+   "id": "work-001",
+   "cat": "work",
+   "mn": "Шалгалтдаа амжилт хүсье!",
+   "en": "Good luck on your exam!",
+   "use": "Шалгалт өгөх гэж буй хүнд.",
+   "reply": "Баярлалаа!",
+   "src": "modern",
+   "intents": [
+    "exam"
+   ]
+  },
+  {
+   "id": "work-002",
+   "cat": "work",
+   "mn": "Амжилт!",
+   "en": "Good luck!",
+   "use": "Богино, урам өгөх үг.",
+   "src": "modern",
+   "intents": [
+    "exam",
+    "newjob"
+   ]
+  },
+  {
+   "id": "work-003",
+   "cat": "work",
+   "mn": "Ажлын сайхан өдөр болоорой",
+   "en": "Have a nice workday",
+   "use": "Өглөө ажилд гарах хүнд.",
+   "src": "modern",
+   "intents": [
+    "morning"
+   ]
+  },
+  {
+   "id": "work-004",
+   "cat": "work",
+   "mn": "Хөдөлмөрийн тань үр шим арвин байх болтугай",
+   "en": "May your labor bear rich fruit",
+   "use": "Хичээнгүй хүнд.",
+   "src": "trad",
+   "intents": [
+    "newjob",
+    "congrats"
+   ]
+  },
+  {
+   "id": "work-005",
+   "cat": "work",
+   "mn": "Ажлаа сайхан хийгээрэй",
+   "en": "Do well at work",
+   "use": "Ажилд явж буй хүнд.",
+   "src": "modern",
+   "intents": [
+    "newjob"
+   ]
+  },
+  {
+   "id": "travel-001",
+   "cat": "travel",
+   "mn": "Сайн яваад сайхан ирээрэй",
+   "en": "Go well and come back safely",
+   "use": "Хэн нэгнийг үдэхэд.",
+   "src": "trad",
+   "intents": [
+    "travel"
+   ]
+  },
+  {
+   "id": "travel-002",
+   "cat": "travel",
+   "mn": "Замдаа сайн яваарай",
+   "en": "Have a safe journey",
+   "use": "Хол замд гарах хүнд.",
+   "src": "trad",
+   "intents": [
+    "travel"
+   ]
+  },
+  {
+   "id": "travel-003",
+   "cat": "travel",
+   "mn": "Сүү өргөөд үдье",
+   "en": "Let me sprinkle milk to see you off",
+   "use": "Хол явах хүнийг гэрээс үдэхдээ.",
+   "origin": "Хол явах хүний араас цагаан сүү өргөдөг заншил бий. Зам нь цагаан, саадгүй байж, сайн сайхнаар эргэж ирэхийг бэлгэддэг.",
+   "src": "trad",
+   "intents": [
+    "travel"
+   ]
+  },
+  {
+   "id": "travel-004",
+   "cat": "travel",
+   "mn": "Зам мөр тань саруул байх болтугай",
+   "en": "May your road be bright and clear",
+   "use": "Аянд гарах хүнд ерөөхөд.",
+   "origin": "Хол явах хүний араас цагаан сүү өргөдөг заншил бий. Зам нь цагаан, саадгүй байж, сайн сайхнаар эргэж ирэхийг бэлгэддэг.",
+   "src": "trad",
+   "intents": [
+    "travel"
+   ]
+  },
+  {
+   "id": "travel-005",
+   "cat": "travel",
+   "mn": "Сайн сууж байгаарай",
+   "en": "Stay well (said by the one leaving)",
+   "use": "Явж буй хүн үлдэж буй хүнд хэлнэ.",
+   "reply": "Сайн яваарай.",
+   "src": "trad",
+   "intents": [
+    "bye",
+    "travel"
+   ]
+  },
+  {
+   "id": "health-001",
+   "cat": "health",
+   "mn": "Бурхан өршөө",
+   "en": "Bless you (after a sneeze)",
+   "use": "Хэн нэгэн найтаахад.",
+   "src": "trad",
+   "intents": [
+    "sneeze"
+   ]
+  },
+  {
+   "id": "health-002",
+   "cat": "health",
+   "mn": "Хурдан эдгээрэй",
+   "en": "Get well soon",
+   "use": "Өвчтэй хүнд.",
+   "reply": "Баярлалаа.",
+   "src": "modern",
+   "intents": [
+    "sick"
+   ]
+  },
+  {
+   "id": "health-003",
+   "cat": "health",
+   "mn": "Биеэ сайн бодоорой",
+   "en": "Take good care of yourself",
+   "use": "Өвчтэй, ядарсан хүнд санаа тавихад.",
+   "src": "trad",
+   "intents": [
+    "sick",
+    "sad",
+    "cold"
+   ]
+  },
+  {
+   "id": "health-004",
+   "cat": "health",
+   "mn": "Эрүүл энх яваарай",
+   "en": "Stay healthy",
+   "use": "Салах ёс гүйцэтгэхэд.",
+   "src": "trad",
+   "intents": [
+    "bye",
+    "sick",
+    "sneeze"
+   ]
+  },
+  {
+   "id": "health-005",
+   "cat": "health",
+   "mn": "Халуун цай уугаад амраарай",
+   "en": "Have some hot tea and rest",
+   "use": "Ханиад хүрсэн, даарсан хүнд.",
+   "origin": "Монгол айл ирсэн хүнийг юуны өмнө цайгаар дайлдаг. Зочныг хоосон буцаадаггүй нь зочломтгой ёсны үндэс.",
+   "src": "modern",
+   "intents": [
+    "sick",
+    "cold"
+   ]
+  },
+  {
+   "id": "health-006",
+   "cat": "health",
+   "mn": "Өвчин зовлон тань холдох болтугай",
+   "en": "May illness and suffering leave you",
+   "use": "Өвчтэй хүнд ерөөхөд.",
+   "src": "trad",
+   "intents": [
+    "sick"
+   ]
+  },
+  {
+   "id": "health-007",
+   "cat": "health",
+   "mn": "Дулаан хувцаслаарай",
+   "en": "Dress warmly",
+   "use": "Хүйтэн өдөр.",
+   "src": "modern",
+   "intents": [
+    "cold",
+    "travel"
+   ]
+  },
+  {
+   "id": "cheer-001",
+   "cat": "cheer",
+   "mn": "Хичээвэл бүтэхгүй юм гэж үгүй",
+   "en": "Nothing is impossible if you try",
+   "use": "Шалгалт, хэцүү ажлын өмнө.",
+   "src": "trad",
+   "intents": [
+    "exam",
+    "sad"
+   ]
+  },
+  {
+   "id": "cheer-002",
+   "cat": "cheer",
+   "mn": "Чи чадна, би чамд итгэж байна",
+   "en": "You can do it, I believe in you",
+   "use": "Урам хугарсан найздаа.",
+   "src": "modern",
+   "intents": [
+    "exam",
+    "sad"
+   ]
+  },
+  {
+   "id": "cheer-003",
+   "cat": "cheer",
+   "mn": "Бүү шантар",
+   "en": "Don't give up",
+   "use": "Бэрхшээлтэй тулгарсан хүнд.",
+   "src": "trad",
+   "intents": [
+    "sad",
+    "exam"
+   ]
+  },
+  {
+   "id": "cheer-004",
+   "cat": "cheer",
+   "mn": "Бүх юм сайхан болно",
+   "en": "Everything will be fine",
+   "use": "Санаа зовж буй хүнд.",
+   "src": "modern",
+   "intents": [
+    "sad",
+    "sick",
+    "lonely"
+   ]
+  },
+  {
+   "id": "cheer-005",
+   "cat": "cheer",
+   "mn": "Би чиний хажууд байна",
+   "en": "I'm here for you",
+   "use": "Гуньж, ганцаардсан найздаа.",
+   "src": "modern",
+   "intents": [
+    "sad",
+    "lonely",
+    "condol"
+   ]
+  },
+  {
+   "id": "cheer-006",
+   "cat": "cheer",
+   "mn": "Хийморь чинь сэргэг!",
+   "en": "May your spirit rise!",
+   "use": "Найздаа урам өгөхөд.",
+   "origin": "«Хийморь» — хүний аз, сүр сүлд, эрч хүчийг хийсч буй мориор бэлгэдсэн ойлголт. «Хийморь сэргэх» нь аз, эрч хүч нэмэгдэхийг хэлнэ.",
+   "src": "trad",
+   "intents": [
+    "sad",
+    "exam",
+    "congrats"
+   ]
+  },
+  {
+   "id": "love-001",
+   "cat": "love",
+   "mn": "Хайртай шүү",
+   "en": "Love you",
+   "use": "Ойр дотны хүндээ.",
+   "reply": "Би ч гэсэн хайртай шүү!",
+   "src": "modern",
+   "intents": [
+    "love"
+   ]
+  },
+  {
+   "id": "love-002",
+   "cat": "love",
+   "mn": "Чамайг санаж байна",
+   "en": "I miss you",
+   "use": "Хол байгаа хүндээ.",
+   "reply": "Би ч бас санаж байна.",
+   "src": "modern",
+   "intents": [
+    "miss",
+    "love"
+   ]
+  },
+  {
+   "id": "love-003",
+   "cat": "love",
+   "mn": "Хонгор минь",
+   "en": "My dear",
+   "use": "Хайртай хүн, хүүхдээ эрхлүүлж дуудахад.",
+   "src": "trad",
+   "intents": [
+    "love"
+   ]
+  },
+  {
+   "id": "love-004",
+   "cat": "love",
+   "mn": "Нүдний цөцгий шиг хайрлана",
+   "en": "I cherish you like the apple of my eye",
+   "use": "Хүүхэд, хайртай хүндээ.",
+   "src": "trad",
+   "intents": [
+    "love",
+    "baby"
+   ]
+  },
+  {
+   "id": "love-005",
+   "cat": "love",
+   "mn": "Найз минь, чамтай байхад сайхан",
+   "en": "Friend, it's good to be with you",
+   "use": "Найздаа дулаан үг хэлэхэд.",
+   "src": "modern",
+   "intents": [
+    "love",
+    "lonely"
+   ]
+  },
+  {
+   "id": "food-001",
+   "cat": "food",
+   "mn": "Цай уугаарай",
+   "en": "Please have some tea",
+   "use": "Гэрийн эзэн зочинд.",
+   "origin": "Монгол айл ирсэн хүнийг юуны өмнө цайгаар дайлдаг. Зочныг хоосон буцаадаггүй нь зочломтгой ёсны үндэс.",
+   "src": "trad",
+   "intents": [
+    "food",
+    "greet"
+   ]
+  },
+  {
+   "id": "food-002",
+   "cat": "food",
+   "mn": "Сайхан хооллоорой",
+   "en": "Enjoy your meal",
+   "use": "Хоол идэх гэж буй хүнд.",
+   "src": "modern",
+   "intents": [
+    "food"
+   ]
+  },
+  {
+   "id": "food-003",
+   "cat": "food",
+   "mn": "Хоол чинь их амттай болжээ",
+   "en": "Your food is delicious",
+   "use": "Зочин эзэндээ.",
+   "reply": "Баярлалаа, дахиад аваарай.",
+   "src": "modern",
+   "intents": [
+    "food"
+   ]
+  },
+  {
+   "id": "food-004",
+   "cat": "food",
+   "mn": "Идээ ундаа тань элбэг байх болтугай",
+   "en": "May your food and drink be plentiful",
+   "use": "Айлд хоол идсэний дараа.",
+   "origin": "Идээний дээжийг эхлээд ахмад настан, хүндэт зочинд өргөдөг нь хүндлэлийн заншил.",
+   "src": "trad",
+   "intents": [
+    "food",
+    "tsagaan"
+   ]
+  },
+  {
+   "id": "food-005",
+   "cat": "food",
+   "mn": "Хишиг хүртээсэнд баярлалаа",
+   "en": "Thank you for sharing your blessing (food or gift)",
+   "use": "Айлаас идээ, бэлэг авахдаа.",
+   "origin": "«…болтугай» нь ерөөлийн уламжлалт төгсгөл. «Хишиг» — заяа, ач тус, хүртэх ёстой сайн сайхан.",
+   "src": "trad",
+   "intents": [
+    "food"
+   ]
+  },
+  {
+   "id": "food-006",
+   "cat": "food",
+   "mn": "Цадлаа, баярлалаа",
+   "en": "I'm full, thank you",
+   "use": "Хоолны төгсгөлд.",
+   "src": "modern",
+   "intents": [
+    "food"
+   ]
+  },
+  {
+   "id": "bye-001",
+   "cat": "bye",
+   "mn": "Баяртай",
+   "en": "Goodbye",
+   "use": "Салахдаа.",
+   "reply": "Баяртай!",
+   "src": "modern",
+   "intents": [
+    "bye"
+   ]
+  },
+  {
+   "id": "bye-002",
+   "cat": "bye",
+   "mn": "Дараа уулзъя",
+   "en": "See you later",
+   "use": "Найзтайгаа салахдаа.",
+   "src": "modern",
+   "intents": [
+    "bye"
+   ]
+  },
+  {
+   "id": "bye-003",
+   "cat": "bye",
+   "mn": "Маргааш мэнд уулзъя",
+   "en": "See you tomorrow, safe and well",
+   "use": "Орой салахдаа.",
+   "src": "trad",
+   "intents": [
+    "bye",
+    "sleep"
+   ]
+  },
+  {
+   "id": "bye-004",
+   "cat": "bye",
+   "mn": "Сайхан амраарай",
+   "en": "Have a good rest",
+   "use": "Орой, ажлын дараа.",
+   "reply": "Та ч гэсэн сайхан амраарай.",
+   "src": "modern",
+   "intents": [
+    "sleep",
+    "bye"
+   ]
+  },
+  {
+   "id": "bye-005",
+   "cat": "bye",
+   "mn": "Сайхан нойрсоорой",
+   "en": "Sleep well",
+   "use": "Унтахын өмнө.",
+   "src": "modern",
+   "intents": [
+    "sleep"
+   ]
+  },
+  {
+   "id": "bye-006",
+   "cat": "bye",
+   "mn": "Амар тайван нойрсоорой",
+   "en": "Sleep peacefully",
+   "use": "Унтахын өмнө.",
+   "src": "trad",
+   "intents": [
+    "sleep"
+   ]
+  },
+  {
+   "id": "bye-007",
+   "cat": "bye",
+   "mn": "Өглөөний нар тооноор тань түрүүлж тусах болтугай",
+   "en": "May the morning sun shine first through your toono",
+   "use": "Яруу, дулаахан шөнө мэндийн ерөөл.",
+   "origin": "Тооно — гэрийн дээд дугуй цонх. Нүүдэлчид тооноор тусах нарны гэрлээр өдрийн цагийг тогтоодог байжээ.",
+   "src": "mm",
+   "intents": [
+    "sleep",
+    "home"
+   ]
+  },
+  {
+   "id": "condol-001",
+   "cat": "condol",
+   "mn": "Гүн эмгэнэл илэрхийлье",
+   "en": "My deepest condolences",
+   "use": "Ойр хүнээ алдсан хүнд.",
+   "src": "modern",
+   "intents": [
+    "condol"
+   ]
+  },
+  {
+   "id": "condol-002",
+   "cat": "condol",
+   "mn": "Сайн газар төрөх болтугай",
+   "en": "May they be reborn in a good place",
+   "use": "Талийгаачийн сүнсэнд ерөөхөд.",
+   "origin": "Буддын шашны дахин төрөлтийн ойлголттой холбоотой, талийгаачийг сайн төрөлд төрөхийг ерөөсөн үг.",
+   "src": "trad",
+   "intents": [
+    "condol"
+   ]
+  },
+  {
+   "id": "condol-003",
+   "cat": "condol",
+   "mn": "Сэтгэлээ чангалаарай",
+   "en": "Stay strong",
+   "use": "Гашуудаж буй хүнийг дэмжихэд.",
+   "src": "modern",
+   "intents": [
+    "condol",
+    "sad"
+   ]
+  },
+  {
+   "id": "condol-004",
+   "cat": "condol",
+   "mn": "Гашуудлыг тань хуваалцъя",
+   "en": "I share your grief",
+   "use": "Эмгэнэл илэрхийлэхэд.",
+   "src": "modern",
+   "intents": [
+    "condol"
+   ]
+  },
+  {
+   "id": "prov-001",
+   "cat": "prov",
+   "mn": "Ус уувал эхнээс нь, үг сонсвол эзнээс нь",
+   "en": "Drink water from its source, hear words from their speaker",
+   "use": "Цуурхал биш, эх сурвалжаас нь сонс гэхэд.",
+   "src": "trad",
+   "intents": []
+  },
+  {
+   "id": "prov-002",
+   "cat": "prov",
+   "mn": "Агт алдвал барьж болно, ам алдвал барьж болохгүй",
+   "en": "A runaway horse can be caught, a careless word cannot",
+   "use": "Хэлэх үгээ бодож хэл гэж сануулахад.",
+   "origin": "«Агт» — морь. Алдсан морийг эргүүлэн барьж болох ч хэлчихсэн үгийг буцааж болохгүй тул үгээ бодож хэл гэсэн сургаал.",
+   "src": "trad",
+   "intents": [
+    "sorry"
+   ]
+  },
+  {
+   "id": "prov-003",
+   "cat": "prov",
+   "mn": "Ганц мод гал болдоггүй, ганц хүн айл болдоггүй",
+   "en": "One log makes no fire, one person makes no family",
+   "use": "Хамтын хүчийг онцлох, ганцаардсан найздаа.",
+   "src": "trad",
+   "intents": [
+    "lonely",
+    "sad"
+   ]
+  },
+  {
+   "id": "prov-004",
+   "cat": "prov",
+   "mn": "Нөхөр олон бол нөмөр олон",
+   "en": "Many friends, much shelter",
+   "use": "Найз нөхдийн үнэ цэнийг онцлоход.",
+   "src": "trad",
+   "intents": [
+    "lonely",
+    "love"
+   ]
+  },
+  {
+   "id": "prov-005",
+   "cat": "prov",
+   "mn": "Шувуу далавчаараа, хүн нөхрөөрөө",
+   "en": "A bird flies by its wings, a person by their friends",
+   "use": "Нөхөрлөлийн ач холбогдлыг хэлэхэд.",
+   "src": "trad",
+   "intents": [
+    "love",
+    "lonely"
+   ]
+  },
+  {
+   "id": "prov-006",
+   "cat": "prov",
+   "mn": "Эвт шаазгай буга барина",
+   "en": "United magpies can catch a deer",
+   "use": "Хамтран ажиллахыг уриалахад.",
+   "origin": "Шаазгай жижиг шувуу ч олуулаа эвтэй байвал буга мэт том амьтныг ч дийлнэ гэсэн эв нэгдлийн сургаал.",
+   "src": "trad",
+   "intents": [
+    "exam",
+    "newjob"
+   ]
+  },
+  {
+   "id": "prov-007",
+   "cat": "prov",
+   "mn": "Уулын мод урт богинотой, улсын хүн сайн муутай",
+   "en": "Trees on a mountain differ in height, people differ in character",
+   "use": "Хүн бүр өөр өөр байдгийг тайлбарлахад.",
+   "src": "trad",
+   "intents": [
+    "sad"
+   ]
+  },
+  {
+   "id": "prov-008",
+   "cat": "prov",
+   "mn": "Явсан нохой яс зууна",
+   "en": "A dog that roams finds a bone",
+   "use": "Аялал, шинэ туршлагад гарах хүнд урам өгөхөд.",
+   "src": "trad",
+   "intents": [
+    "travel",
+    "newjob"
+   ]
+  },
+  {
+   "id": "prov-009",
+   "cat": "prov",
+   "mn": "Аавын бийд хүнтэй танилц, агтын бийд газар үз",
+   "en": "Meet people while your father is alive, see the land while you have a horse",
+   "use": "Боломж байгаа дээр хүнтэй танилцаж, аялж үз гэхэд.",
+   "src": "trad",
+   "intents": [
+    "travel"
+   ]
+  },
+  {
+   "id": "prov-010",
+   "cat": "prov",
+   "mn": "Ажил хийвэл дуустал, давс хийвэл уустал",
+   "en": "Finish what you start, like salt until it dissolves",
+   "use": "Ажлаа бүрэн гүйцээхийг сануулахад.",
+   "src": "trad",
+   "intents": [
+    "exam",
+    "newjob"
+   ]
+  },
+  {
+   "id": "prov-011",
+   "cat": "prov",
+   "mn": "Үг олдвол хэл амар, үхэр олдвол хөл амар",
+   "en": "When the right word is found the tongue rests; when the ox is found the legs rest",
+   "use": "Тохирох үгээ олбол асуудал амар шийдэгдэнэ гэхэд.",
+   "src": "trad",
+   "intents": []
+  },
+  {
+   "id": "prov-012",
+   "cat": "prov",
+   "mn": "Эрдэмт хүн даруу, их мөрөн дөлгөөн",
+   "en": "A learned person is humble, a great river is calm",
+   "use": "Даруу байдлыг магтахад.",
+   "src": "trad",
+   "intents": [
+    "congrats"
+   ]
+  },
+  {
+   "id": "prov-013",
+   "cat": "prov",
+   "mn": "Хүн ахтай, дээл захтай",
+   "en": "A person has elders, a deel has a collar",
+   "use": "Ахмадаа хүндэлж, тэднээс зөвлөгөө ав гэхэд.",
+   "src": "trad",
+   "intents": [
+    "tsagaan"
+   ]
+  },
+  {
+   "id": "prov-014",
+   "cat": "prov",
+   "mn": "Хүн болох багаасаа, хүлэг болох унаганаасаа",
+   "en": "A good person shows it from childhood, a fine steed from foalhood",
+   "use": "Хүүхдийн хүмүүжлийн тухай.",
+   "src": "trad",
+   "intents": [
+    "baby"
+   ]
+  },
+  {
+   "id": "prov-015",
+   "cat": "prov",
+   "mn": "Бороо орсны хойно цув нөмрөх",
+   "en": "Putting on a raincoat after the rain",
+   "use": "Хэтэрхий оройтсон үйлдлийг шоолоход.",
+   "src": "trad",
+   "intents": []
+  },
+  {
+   "id": "prov-016",
+   "cat": "prov",
+   "mn": "Хүнийг хувцсаар нь угтаж, ухаанаар нь үднэ",
+   "en": "People are welcomed by their clothes and seen off by their wisdom",
+   "use": "Гадаад төрхөөс илүү дотоод чанар чухал гэхэд.",
+   "src": "trad",
+   "intents": []
+  },
+  {
+   "id": "prov-017",
+   "cat": "prov",
+   "mn": "Яарвал даарна",
+   "en": "Hurry and you'll freeze",
+   "use": "Яаруу сандруу байдлаас сэрэмжлүүлэхэд.",
+   "src": "trad",
+   "intents": [
+    "exam",
+    "cold"
+   ]
+  },
+  {
+   "id": "prov-018",
+   "cat": "prov",
+   "mn": "Хуруу хугарвал ханцуй дотроо",
+   "en": "A broken finger stays inside the sleeve",
+   "use": "Гэр бүлийн асуудлыг гадагш задруулахгүй гэхэд.",
+   "origin": "Гэр бүл, хамт олны дотоод асуудлыг гадагш задруулалгүй дотроо шийдэх нь зүйтэй гэсэн сургаал.",
+   "src": "trad",
+   "intents": []
+  },
+  {
+   "id": "prov-019",
+   "cat": "prov",
+   "mn": "Мянга сонсохоор нэг үз",
+   "en": "Better to see once than hear a thousand times",
+   "use": "Өөрийн нүдээр үзэхийг зөвлөхөд.",
+   "src": "trad",
+   "intents": [
+    "travel"
+   ]
+  },
+  {
+   "id": "prov-020",
+   "cat": "prov",
+   "mn": "Нэр хугарахаар яс хугар",
+   "en": "Better to break a bone than your good name",
+   "use": "Нэр хүндээ хайрлахыг сануулахад.",
+   "src": "trad",
+   "intents": []
+  },
+  {
+   "id": "prov-021",
+   "cat": "prov",
+   "mn": "Сүүлийн тэмээний ачаа хүнд",
+   "en": "The last camel carries the heaviest load",
+   "use": "Хамгийн сүүлд хоцорсон хүнд ачаа их ногддог гэхэд.",
+   "src": "trad",
+   "intents": []
+  },
+  {
+   "id": "prov-022",
+   "cat": "prov",
+   "mn": "Санаа сайн бол заяа сайн",
+   "en": "Good intentions bring good fortune",
+   "use": "Сайн санааг дэмжихэд.",
+   "src": "trad",
+   "intents": [
+    "birthday",
+    "newjob",
+    "sad"
+   ]
+  },
+  {
+   "id": "prov-023",
+   "cat": "prov",
+   "mn": "Тэвчээрийн үзүүр алт",
+   "en": "The tip of patience is gold",
+   "use": "Тэвчээртэй байхыг уриалахад.",
+   "src": "trad",
+   "intents": [
+    "sad",
+    "exam"
+   ]
+  },
+  {
+   "id": "prov-024",
+   "cat": "prov",
+   "mn": "Чоно борооноор, хулгайч шуурганаар",
+   "en": "Wolves come with rain, thieves with storms",
+   "use": "Муу хүн далд цагийг ашигладаг тул болгоомжлохыг сануулахад.",
+   "src": "trad",
+   "intents": []
+  },
+  {
+   "id": "prov-025",
+   "cat": "prov",
+   "mn": "Ахыг дагавал ам тосдоно, эгчийг дагавал энгэр тосдоно",
+   "en": "Follow your elder brother and your lips get greasy; follow your elder sister and your chest does",
+   "use": "Ахмадаа дагаж явбал хишиг хүртэнэ гэхэд.",
+   "src": "trad",
+   "intents": []
+  },
+  {
+   "id": "prov-026",
+   "cat": "prov",
+   "mn": "Морь унаад морио хайх",
+   "en": "Looking for your horse while riding it",
+   "use": "Ойр байгаа юмаа хайж сандарсан хүнд.",
+   "src": "trad",
+   "intents": []
+  },
+  {
+   "id": "prov-027",
+   "cat": "prov",
+   "mn": "Цаг цагаараа байдаггүй, цахилдаг ногоороо байдаггүй",
+   "en": "Times don't stay the same, nor does the iris stay green",
+   "use": "Бүх юм өөрчлөгддөг, муу үе ч өнгөрнө гэхэд.",
+   "src": "trad",
+   "intents": [
+    "sad",
+    "condol"
+   ]
+  },
+  {
+   "id": "prov-028",
+   "cat": "prov",
+   "mn": "Эхийн сэтгэл үрд, үрийн сэтгэл хээрт",
+   "en": "A mother's heart is with her child, the child's heart is out in the steppe",
+   "use": "Эх хүний хайрыг ойлгуулахад.",
+   "src": "trad",
+   "intents": [
+    "miss",
+    "love"
+   ]
+  },
+  {
+   "id": "prov-029",
+   "cat": "prov",
+   "mn": "Хэрээ хэрээний нүдийг ухдаггүй",
+   "en": "A crow doesn't peck out another crow's eye",
+   "use": "Нэг талынхан бие биеэ хамгаалдаг гэхэд.",
+   "src": "trad",
+   "intents": []
+  },
+  {
+   "id": "prov-030",
+   "cat": "prov",
+   "mn": "Хэлэхэд амархан, хийхэд хэцүү",
+   "en": "Easy to say, hard to do",
+   "use": "Үйлдлээр батлахыг уриалахад.",
+   "src": "trad",
+   "intents": []
+  },
+  {
+   "id": "prov-031",
+   "cat": "prov",
+   "mn": "Хоёр хутга нэг хуйд багтдаггүй",
+   "en": "Two knives don't fit in one sheath",
+   "use": "Хоёр хүчтэй хүн нэг газар таардаггүй гэхэд.",
+   "src": "trad",
+   "intents": []
+  },
+  {
+   "id": "prov-032",
+   "cat": "prov",
+   "mn": "Нүд айдаг, гар бүтээдэг",
+   "en": "The eyes fear, the hands create",
+   "use": "Том ажлаас бүү ай, эхлээд хий гэхэд.",
+   "src": "trad",
+   "intents": [
+    "exam",
+    "newjob",
+    "sad"
+   ]
+  },
+  {
+   "id": "prov-033",
+   "cat": "prov",
+   "mn": "Сайн үйлийн үр сайн, муу үйлийн үр муу",
+   "en": "Good deeds bring good fruit, bad deeds bring bad",
+   "use": "Сайн үйлсийг уриалахад.",
+   "src": "trad",
+   "intents": [
+    "thanks"
+   ]
+  },
+  {
+   "id": "prov-034",
+   "cat": "prov",
+   "mn": "Таван хуруу тэгш биш",
+   "en": "The five fingers are not equal",
+   "use": "Хүн бүр ялгаатай гэдгийг хэлэхэд.",
+   "src": "trad",
+   "intents": []
+  },
+  {
+   "id": "prov-035",
+   "cat": "prov",
+   "mn": "Морины сайныг унаж мэд, хүний сайныг нөхөрлөж мэд",
+   "en": "Know a good horse by riding it, a good person by befriending them",
+   "use": "Хүнийг цаг хугацаанд таньдаг гэхэд.",
+   "src": "trad",
+   "intents": [
+    "love"
+   ]
+  },
+  {
+   "id": "custom-001",
+   "cat": "custom",
+   "mn": "Хөл гишгэвэл гар барина",
+   "en": "If you step on someone's foot, shake their hand",
+   "use": "Санамсаргүй хүний хөл гишгэсэн даруйд.",
+   "origin": "Хөл гишгэхийг муудалцах, хэрүүл хийх бэлгэ гэж үздэг тул тэр дороо гар барьж, эвээ хадгалдаг.",
+   "src": "trad",
+   "intents": []
+  },
+  {
+   "id": "custom-002",
+   "cat": "custom",
+   "mn": "Ахмадаа түшин золгох",
+   "en": "Greeting an elder by supporting their arms",
+   "use": "Цагаан сарын шинийн нэгэнд залуу нь ахмадынхаа тохойг доороос түшиж, «Амар байна уу?» гэнэ.",
+   "origin": "Цагаан сараар золгохдоо залуу нь ахмадынхаа тохойг доороос нь түшиж «Амар байна уу?» гэдэг. Ахмад нь «Амар байна» гэж хариулна.",
+   "src": "trad",
+   "intents": [
+    "tsagaan"
+   ]
+  },
+  {
+   "id": "custom-003",
+   "cat": "custom",
+   "mn": "Хадаг барих",
+   "en": "Presenting a khadag (ceremonial scarf)",
+   "use": "Хүндэт зочин угтах, баяр ёслол, золголтод хадгийг хоёр гараараа дэлгэн барина.",
+   "origin": "Хадаг — хүндэтгэл, ариун сэтгэлийн бэлгэдэл. Цэнхэр хадаг мөнх хөх тэнгэрийг бэлгэддэг.",
+   "src": "trad",
+   "intents": [
+    "tsagaan",
+    "wedding",
+    "congrats"
+   ]
+  },
+  {
+   "id": "custom-004",
+   "cat": "custom",
+   "mn": "Дээжээ ахмадад өргөх",
+   "en": "Offering the first portion to the eldest",
+   "use": "Идээ ундааны эхний хэсгийг ахмад, хүндэт зочинд өргөнө.",
+   "origin": "Идээний дээжийг эхлээд ахмад настан, хүндэт зочинд өргөдөг нь хүндлэлийн заншил.",
+   "src": "trad",
+   "intents": [
+    "food",
+    "tsagaan"
+   ]
+  },
+  {
+   "id": "custom-005",
+   "cat": "custom",
+   "mn": "Ирсэн зочныг цайгаар дайлах",
+   "en": "Treating every guest to tea",
+   "use": "Айлд хүн ирэхэд юуны өмнө цай аягалж өгнө.",
+   "origin": "Монгол айл ирсэн хүнийг юуны өмнө цайгаар дайлдаг. Зочныг хоосон буцаадаггүй нь зочломтгой ёсны үндэс.",
+   "src": "trad",
+   "intents": [
+    "food",
+    "greet"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8">
+<link rel="stylesheet" href="/css/app.css">
+<style>html,body{margin:0;background:transparent!important;padding:0!important}#s{width:512px;height:512px}#s svg{width:512px;height:512px;display:block}
+#og{width:1200px;height:630px;background:#0f2a2e;color:#fff;position:relative;overflow:hidden;font-family:Montserrat,sans-serif;display:none}
+#og .t{position:absolute;left:80px;top:150px;width:620px}#og h1{font-size:78px;font-weight:800;margin:0;line-height:1}#og p{font:600 30px/1.35 Inter,sans-serif;color:#b9d4d0;margin:22px 0 0}
+#og .g{position:absolute;right:40px;top:90px;width:430px;height:470px}#og .r{position:absolute;left:80px;bottom:56px;display:flex;gap:14px}#og .r svg{width:96px;height:96px}
+#ic{width:512px;height:512px;display:none;border-radius:0;background:#0f2a2e;align-items:center;justify-content:center}#ic svg{width:78%;height:78%}</style>
+<div id="s"></div><div id="og"></div><div id="ic"></div>
+<script type="module">
+import {STICKERS,stickerSvg,gerSvg} from '/js/stickers.js';
+window.IDS=Object.keys(STICKERS);
+window.render=id=>{s.innerHTML=stickerSvg(id);s.querySelector('svg').setAttribute('xmlns','http://www.w3.org/2000/svg');return s.innerHTML};
+window.ger=e=>gerSvg(e);
+window.og=()=>{const O=document.getElementById('og');s.style.display='none';O.style.display='block';O.innerHTML=`<div class="t"><h1>Mongol Mood</h1><p>Чатад монгол ерөөл, зүйр үг, мэндчилгээ, стикер санал болгодог апп</p></div><div class="g">${gerSvg('love')}</div><div class="r">${['chinggis','borte','buuz','bankhar','mori'].map(i=>stickerSvg(i,false)).join('')}</div>`};
+window.icon=(pad)=>{s.style.display='none';document.getElementById('og').style.display='none';ic.style.display='flex';ic.firstChild||(ic.innerHTML=gerSvg('happy'));ic.querySelector('svg').style.width=ic.querySelector('svg').style.height=pad};
+window.ready=true;
+</script>

@@ -1,0 +1,10 @@
+<svg viewBox="-6 -6 212 212" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Зорилгодоо хүр!">
+<path d="M44 196C40 150 56 116 100 112C144 116 160 150 156 196Z" fill="#6e4127" stroke="#3b2b24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"></path>
+<path d="M64 196C64 160 74 138 100 132C126 138 136 160 136 196" fill="#8a5634"></path>
+<path d="M70 150l10 10M90 146l8 12M110 146l-8 12M130 150l-10 10M76 172l10 10M124 172l-10 10" stroke="#5a3420" stroke-width="3" stroke-linecap="round"></path>
+<ellipse cx="100" cy="84" rx="48" ry="46" fill="#c99446" stroke="#3b2b24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"></ellipse>
+<path d="M56 98C62 120 80 132 100 132C120 132 138 120 144 98C130 108 70 108 56 98Z" fill="#8a5634"></path>
+<ellipse cx="80" cy="77" rx="5.2" ry="6.6" fill="#3b2b24"></ellipse><circle cx="78.4" cy="74.6" r="2" fill="#fff"></circle><ellipse cx="120" cy="77" rx="5.2" ry="6.6" fill="#3b2b24"></ellipse><circle cx="118.4" cy="74.6" r="2" fill="#fff"></circle><path d="M72 66l13 4M128 66l-13 4" stroke="#3b2b24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"></path><ellipse cx="68" cy="96" rx="8" ry="4.6" fill="#f59a9a" opacity=".75"></ellipse><ellipse cx="132" cy="96" rx="8" ry="4.6" fill="#f59a9a" opacity=".75"></ellipse>
+<path d="M86 92C86 80 114 80 114 92C114 104 106 116 100 122C94 116 86 104 86 92Z" fill="#f2c14e" stroke="#3b2b24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"></path>
+<path d="M94 112C98 120 102 120 106 112" fill="#3b2b24"></path>
+<path d="M58 48l-6-14l14 8M142 48l6-14l-14 8" fill="#c99446" stroke="#3b2b24" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></path><path d="M170 40Q171.8 48.2 180 50Q171.8 51.8 170 60Q168.2 51.8 160 50Q168.2 48.2 170 40Z" fill="#f3c14b"></path><path d="M26 33Q27.26 38.74 33 40Q27.26 41.26 26 47Q24.74 41.26 19 40Q24.74 38.74 26 33Z" fill="#f3c14b"></path></svg>

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mongol Mood — монгол дижитал хэл</title>
+<meta name="description" content="Чатад монгол ерөөл, зүйр үг, мэндчилгээ, монгол стикер санал болгодог апп. 160+ хэллэгийн сан, хаад хатдын хөөрхөн стикер.">
+<meta name="theme-color" content="#0f2a2e">
+<meta property="og:title" content="Mongol Mood — монгол дижитал хэл">
+<meta property="og:description" content="Найз чинь «Баярлалаа» гэвэл «Буян нь дэлгэрэг!» гэж хариул. Монгол ерөөл, зүйр үг, стикер нэг дор.">
+<meta property="og:image" content="/icons/og.png">
+<link rel="icon" href="/icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/css/app.css">
+<script type="module" src="/js/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Үндсэн хэсэг рүү</a>
+
+<header class="bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="#chat" aria-label="Mongol Mood нүүр">
+      <span class="brand-ico" id="brandIco"></span>
+      <span><b>Mongol Mood</b><small>монгол дижитал хэл</small></span>
+    </a>
+    <nav class="tabs" aria-label="Үндсэн цэс">
+      <a href="#chat" data-tab="chat">Чат</a>
+      <a href="#san" data-tab="san">Үгсийн сан</a>
+      <a href="#stiker" data-tab="stiker">Стикер</a>
+      <a href="#tukhai" data-tab="tukhai">Тухай</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <!-- ЧАТ -->
+  <section class="view" id="v-chat" data-view="chat" aria-labelledby="h-chat">
+    <div class="wrap chat-grid">
+      <aside class="side">
+        <h1 id="h-chat" class="sr">Mongol Mood чат</h1>
+        <div class="pal">
+          <button class="mascot" id="mascot" aria-label="Бөмбөгөрөөс өөр ерөөл сонсох"></button>
+          <div class="say" aria-live="polite">
+            <small id="dayK">Бөмбөгөр · өнөөдрийн ерөөл</small>
+            <b id="dayT"></b><span id="dayE"></span>
+            <div class="row">
+              <button class="pill hot" id="dayNew">Өөр ерөөл</button>
+              <button class="pill" id="dayCopy">Хуулах</button>
+              <button class="pill" id="daySend">Чатад илгээх</button>
+            </div>
+          </div>
+        </div>
+        <p class="intro">Сайн уу! Намайг <b>Бөмбөгөр</b> гэдэг. Найзынхаа мессежийг бичээд үз — би монгол ерөөл, зүйр үг, стикерээр хариулахыг санал болгоно. Латин үсгээр бичсэн ч ойлгоно.</p>
+        <h2 class="mini">Туршиж үзэх</h2>
+        <div class="tries" id="tries"></div>
+      </aside>
+
+      <div class="chat" id="chatBox">
+        <div class="chat-top">
+          <div class="who"><span class="who-ico" id="whoIco"></span><div><b id="whoN">Mongol Mood</b><span id="whoS">Бөмбөгөр туслахад бэлэн</span></div></div>
+          <div class="mode" role="group" aria-label="Горим">
+            <button aria-pressed="true" data-m="sug">Санал болгох</button>
+            <button aria-pressed="false" data-m="chr">Дүртэй чатлах</button>
+          </div>
+          <div class="chars" id="chars" hidden></div>
+        </div>
+        <div class="msgs" id="msgs" aria-live="polite"></div>
+        <div class="sugs" id="sugs"></div>
+        <div class="tray-wrap">
+          <div class="tray-tabs" id="trayTabs" role="tablist" aria-label="Стикерийн багц"></div>
+          <div class="tray" id="tray" aria-label="Стикерүүд"></div>
+        </div>
+        <form class="in" id="f">
+          <button type="button" class="stk-btn" id="stkBtn" aria-label="Стикер" aria-expanded="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.4" fill="currentColor"/><circle cx="15" cy="10" r="1.4" fill="currentColor"/><path d="M8 14.5q4 3.5 8 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+          <input id="q" autocomplete="off" enterkeyhint="send" aria-label="Мессеж">
+          <button class="send" aria-label="Илгээх"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h12M10 4l6 6-6 6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ҮГСИЙН САН -->
+  <section class="view" id="v-san" data-view="san" aria-labelledby="h-san" hidden>
+    <div class="wrap">
+      <div class="head">
+        <div>
+          <h1 id="h-san">Үгсийн сан</h1>
+          <p class="lead" id="sanLead">Нөхцөл бүрт тохирох монгол ерөөл, мэндчилгээ, зүйр үг — хэзээ хэлэх, англиар ямар утгатай, хаанаас гаралтай.</p>
+        </div>
+        <div class="search">
+          <input id="find" type="search" placeholder="Хайх: буян, аялал, tsagaan sar…" aria-label="Үгсийн сангаас хайх">
+          <button class="pill" id="rand">Санамсаргүй</button>
+        </div>
+      </div>
+      <div class="dayprov" id="dayProv"></div>
+      <div class="cats" id="cats" role="group" aria-label="Ангилал"></div>
+      <p class="count" id="count" aria-live="polite"></p>
+      <div class="cards" id="cards"></div>
+      <p class="dl">Дата сан нээлттэй: <a href="/data/phrases.json" download>phrases.json</a> · <a href="/data/phrases.csv" download>phrases.csv</a> (Excel-д нээгдэнэ)</p>
+    </div>
+  </section>
+
+  <!-- СТИКЕР -->
+  <section class="view" id="v-stiker" data-view="stiker" aria-labelledby="h-stk" hidden>
+    <div class="wrap">
+      <div class="head">
+        <div>
+          <h1 id="h-stk">Монгол стикер</h1>
+          <p class="lead">Гэр, айраг, бууз, банхар, бөх — мөн Чингис хаан, Бөртэ хатан, Мандухай сэцэн хатан зэрэг түүхэн дүрүүдийн хөөрхөн стикер. Дээр нь дарж түүхийг нь уншаарай.</p>
+        </div>
+        <a class="pill hot dl-all" href="/stickers/mongol-mood-stickers.zip" download>Бүгдийг татах (PNG)</a>
+      </div>
+      <div id="packs"></div>
+    </div>
+  </section>
+
+  <!-- ТУХАЙ -->
+  <section class="view" id="v-tukhai" data-view="tukhai" aria-labelledby="h-ab" hidden>
+    <div class="wrap about">
+      <div class="ab-hero">
+        <div>
+          <span class="tag">Нийгмийн инновацийн уралдаан 2026 · Соёлын өв, бүтээлч орон зай</span>
+          <h1 id="h-ab">Өвийг өдөр тутмын чатын хэл болгоно</h1>
+          <p class="lead">Mongol Mood нь чатад монгол ерөөл, зүйр үг, мэндчилгээ, монгол стикер санал болгодог апп. Найз чинь «Баярлалаа» гэвэл «Буян нь дэлгэрэг!» гэж хариулахыг санал болгож, тэр үг хаанаас гаралтайг товч тайлбарлана.</p>
+        </div>
+        <div class="ab-st" id="abSt"></div>
+      </div>
+
+      <h2>Хэрхэн ажилладаг вэ</h2>
+      <ol class="steps">
+        <li><b>Мессежийг таних</b><span>Найзын мессежийн утга, өнгө аясыг (баяр, талархал, гуниг, аялал…) түлхүүр үгээр таньна. Латин үсгээр бичсэн ч ойлгоно.</span></li>
+        <li><b>Монгол хариу санал болгох</b><span>Нөхцөлд тохирсон ерөөл, зүйр үг, мэндчилгээ, стикерийг санал болгоно.</span></li>
+        <li><b>Утгыг нь тайлбарлах</b><span>Үг бүрийн гарал үүсэл, англи утгыг 1–2 өгүүлбэрээр тайлбарлаж, өв соёлыг өдөр тутамд сургана.</span></li>
+      </ol>
+
+      <h2>Гол хэрэглэгчид</h2>
+      <div class="users"><span>Өдөр бүр чатладаг монгол залуус</span><span>Монгол хэл сурч буй хүмүүс</span><span>Монголч, олон улсын эрдэмтэд</span><span>Гадаадад амьдардаг монгол гэр бүл</span></div>
+
+      <h2>Хөгжүүлэлтийн шат</h2>
+      <div class="phases">
+        <div class="ph"><b>1. Ерөөл, стикер</b><div class="barx"><i style="width:34%"></i></div><p>Стикер багц, ерөөл санал болгогч, гарал үүслийн тайлбар. <em>Одоо энд байна.</em></p></div>
+        <div class="ph"><b>2. Монгол гар (keyboard)</b><div class="barx"><i style="width:66%"></i></div><p>Утасны гарт шууд суух санал болгогч, Telegram/Messenger стикер багц.</p></div>
+        <div class="ph"><b>3. Монгол ухаан</b><div class="barx"><i style="width:100%"></i></div><p>Түүхэн дүрүүдтэй чат, монгол бичгийн хувилбар, ярилцагчид тохирсон зөвлөгөө.</p></div>
+      </div>
+
+      <h2>Дата сан</h2>
+      <p class="lead" id="abData">Бүх хэллэг нээлттэй JSON/CSV хэлбэрээр хадгалагдсан. Хэллэг бүр «уламжлалт», «өнөөгийн» эсвэл «Mongol Mood-ын зохиосон» гэсэн тэмдэгтэй. Гарал үүслийн тайлбаруудыг хэл шинжлэл, түүхийн мэргэжилтнээр хянуулж баталгаажуулна.</p>
+
+      <h2>Баг</h2>
+      <div class="team">
+        <div class="mem"><div class="av" style="background:#e0a93c">Х</div><div><h3>Хонгорзул</h3><div class="r">Үүсгэн байгуулагч · Багийн ахлагч</div><p>АШУҮИС-ийг төгссөн, төрийн байгууллагад эрүүл ахуйчаар ажилладаг.</p></div></div>
+        <div class="mem"><div class="av" style="background:#e8673c">Д</div><div><h3>Дэлгэрмаа</h3><div class="r">Судалгаа · Pitch · Илтгэл</div><p>ШУТИС-ийн Хүний нөөцийн чиглэлийн төгсөх курсын оюутан, стартапын туршлагатай.</p></div></div>
+        <div class="mem"><div class="av" style="background:#2fa596">О</div><div><h3>Оюумаа</h3><div class="r">Програм хангамж · Технологи</div><p>ШУТИС-МХТС-ийн Програм хангамжийн инженерийн 4-р курсын оюутан.</p></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="bnav" aria-label="Доод цэс">
+  <a href="#chat" data-tab="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Чат</a>
+  <a href="#san" data-tab="san"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z M9 10h6M9 14h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Үгсийн сан</a>
+  <a href="#stiker" data-tab="stiker"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.3" fill="currentColor"/><circle cx="15" cy="10" r="1.3" fill="currentColor"/><path d="M8.5 14q3.5 3 7 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Стикер</a>
+  <a href="#tukhai" data-tab="tukhai"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Тухай</a>
+</nav>
+
+<dialog id="stkDlg" aria-labelledby="dlgT">
+  <form method="dialog" class="dlg">
+    <button class="x" aria-label="Хаах">✕</button>
+    <div class="dlg-st" id="dlgSt"></div>
+    <b id="dlgT"></b>
+    <small id="dlgW"></small>
+    <p id="dlgS"></p>
+    <div class="row">
+      <button type="button" class="pill hot" id="dlgSend">Чатад илгээх</button>
+      <a class="pill" id="dlgPng" download>PNG татах</a>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+<noscript><p style="padding:20px">Mongol Mood ажиллахын тулд JavaScript шаардлагатай.</p></noscript>
+</body>
+</html>

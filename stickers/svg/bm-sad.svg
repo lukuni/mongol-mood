@@ -1,0 +1,10 @@
+<svg viewBox="-10 -6 200 206" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Гуниглаа…">
+<ellipse cx="90" cy="192" rx="62" ry="6" fill="#0000001a"></ellipse>
+<ellipse cx="62" cy="182" rx="15" ry="9" fill="#e8673c" stroke="#3b2b24" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></ellipse><ellipse cx="118" cy="182" rx="15" ry="9" fill="#e8673c" stroke="#3b2b24" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></ellipse>
+<rect x="26" y="92" width="128" height="86" rx="16" fill="#fffaf1" stroke="#3b2b24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"></rect>
+<path d="M30 106h120" stroke="#2fa596" stroke-width="4" stroke-dasharray="10 6"></path>
+<path d="M16 100Q90 16 164 100Z" fill="#fffaf1" stroke="#3b2b24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"></path>
+<path d="M90 36v62M56 52l16 44M124 52l-16 44" stroke="#e8673c" stroke-width="3.5" stroke-linecap="round"></path>
+<path d="M40 166h100" stroke="#2fa596" stroke-width="4" stroke-dasharray="10 6"></path>
+<circle cx="90" cy="34" r="11" fill="#e0a93c" stroke="#3b2b24" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></circle>
+<ellipse cx="60" cy="145" rx="8" ry="4.6" fill="#f59a9a" opacity=".75"></ellipse><ellipse cx="120" cy="145" rx="8" ry="4.6" fill="#f59a9a" opacity=".75"></ellipse><ellipse cx="72" cy="134" rx="5.2" ry="6.6" fill="#3b2b24"></ellipse><circle cx="70.4" cy="131.6" r="2" fill="#fff"></circle><ellipse cx="108" cy="134" rx="5.2" ry="6.6" fill="#3b2b24"></ellipse><circle cx="106.4" cy="131.6" r="2" fill="#fff"></circle><path d="M62 120l14 4M118 120l-14 4" stroke="#3b2b24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"></path><path d="M68 146q-4 8 0 11q4-3 0-11z" fill="#7cc4ee"></path><path d="M83 153q7 -7 14 0" fill="none" stroke="#3b2b24" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></path><path d="M142 40q10 0 10 10t-10 10h-6q-6 0-6-6t6-6q0-8 6-8z" fill="#cfd9e3"></path></svg>

@@ -1,0 +1,13 @@
+<svg viewBox="-6 -6 212 212" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Давхиж очлоо!">
+<path d="M10 84h24M4 104h30M14 124h20" stroke="#c4cfd6" stroke-width="5" stroke-linecap="round"></path>
+<path d="M52 104C32 94 20 106 14 124C28 114 38 118 52 118Z" fill="#5a3020" stroke="#3b2b24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"></path>
+<path d="M128 128L152 148L168 146M116 132L130 162L146 168M70 128L48 150L32 148M82 134L68 164L54 170" fill="none" stroke="#3b2b24" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"></path>
+<path d="M128 128L152 148L168 146M116 132L130 162L146 168M70 128L48 150L32 148M82 134L68 164L54 170" fill="none" stroke="#c46c3a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"></path>
+<ellipse cx="96" cy="114" rx="52" ry="30" fill="#c46c3a" stroke="#3b2b24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"></ellipse>
+<path d="M76 90h40l-4 26h-32z" fill="#2f6fb0" stroke="#3b2b24" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></path><path d="M80 98h32" stroke="#e0a93c" stroke-width="3"></path>
+<path d="M124 104C126 78 136 58 154 50C174 44 188 58 184 74C182 86 170 88 160 86L150 84C148 96 144 106 138 114Z" fill="#c46c3a" stroke="#3b2b24" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"></path>
+<ellipse cx="176" cy="74" rx="10" ry="8" fill="#e7a47a"></ellipse><circle cx="178" cy="72" r="2" fill="#3b2b24"></circle>
+<path d="M150 50L150 32L162 48Z" fill="#c46c3a" stroke="#3b2b24" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></path>
+<path d="M152 46C136 50 126 70 122 100C114 82 118 62 132 50C140 44 148 42 152 46Z" fill="#5a3020" stroke="#3b2b24" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></path>
+<path d="M160 44l10-10l2 12z" fill="#7fb6ea" stroke="#3b2b24" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></path>
+<ellipse cx="160" cy="64" rx="5.460000000000001" ry="6.93" fill="#3b2b24"></ellipse><circle cx="158.32" cy="61.48" r="2.1" fill="#fff"></circle><ellipse cx="166" cy="80" rx="6" ry="3.4" fill="#f59a9a" opacity=".8"></ellipse></svg>

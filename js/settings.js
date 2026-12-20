@@ -13,7 +13,7 @@ export const MODES = [
   { id: 'light', name: 'Өдөр', hint: 'Үргэлж цайвар' },
   { id: 'dark', name: 'Шөнө', hint: 'Үргэлж бараан' },
 ];
-const DEF = { theme: 'tal', mode: 'sun', fs: 1 };
+const DEF = { theme: 'tal', mode: 'sun', fs: 1, ai: false };
 const KEY = 'mm-settings';
 let cur = { ...DEF }, saver = null, saveT = null, tick = null;
 
@@ -41,6 +41,7 @@ const clean = (s) => ({
   theme: THEMES.some((t) => t.id === s?.theme) ? s.theme : DEF.theme,
   mode: MODES.some((m) => m.id === s?.mode) ? s.mode : DEF.mode,
   fs: Math.min(1.35, Math.max(0.85, Number(s?.fs) || 1)),
+  ai: !!s?.ai,
 });
 export function apply(s = cur) {
   const root = document.documentElement, sc = scheme(s);
@@ -82,6 +83,7 @@ export function mountUI(box) {
 <div class="set-grp"><b>Текстийн хэмжээ <small class="mute" data-fsv></small></b>
 <div class="fsz"><span class="a1" aria-hidden="true">А</span><input type="range" id="${id}" min="85" max="135" step="5" aria-label="Текстийн хэмжээ"><span class="a2" aria-hidden="true">А</span></div>
 <div class="fs-prev"><b>Буян нь дэлгэрэг!</b><small>Текст ийм хэмжээтэй харагдана</small></div></div>
+<div class="set-grp"><label class="ai-tg"><input type="checkbox" data-ai> <span><b>✨ AI туслах</b><small>Чатад ✨ товч дарахад таны бичсэн мессеж болон чатын сүүлийн 6 мессеж Google Gemini руу илгээгдэж, илүү сайхан монгол хувилбар, ойролцоо үг санал болгоно. Товч дараагүй үед юу ч илгээгдэхгүй.</small></span></label></div>
 <button type="button" class="pill" data-reset>Анхны тохиргоо</button>`;
   const draw = () => {
     const s = get();
@@ -91,13 +93,15 @@ export function mountUI(box) {
     box.querySelector('[data-note]').textContent = (s.mode === 'sun' ? sunText() + ' ' : m.hint + '. ') + `Одоо ${now} горим.`;
     const r = box.querySelector('input[type=range]'); r.value = Math.round(s.fs * 100);
     box.querySelector('[data-fsv]').textContent = Math.round(s.fs * 100) + '%';
+    box.querySelector('[data-ai]').checked = s.ai;
   };
   box.addEventListener('click', (e) => {
     const t = e.target.closest('[data-theme]'), m = e.target.closest('[data-mode]');
     if (t) set({ theme: t.dataset.theme }); if (m) set({ mode: m.dataset.mode });
-    if (e.target.closest('[data-reset]')) set({ ...DEF });
+    if (e.target.closest('[data-reset]')) set({ ...DEF, ai: get().ai });
   });
   box.querySelector('input[type=range]').addEventListener('input', (e) => set({ fs: e.target.value / 100 }));
+  box.querySelector('[data-ai]').addEventListener('change', (e) => set({ ai: e.target.checked }));
   document.addEventListener('mm-settings', draw);
   draw();
 }

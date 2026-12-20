@@ -86,7 +86,7 @@ const api = {
 
   // ---- пост, story ----
   async feed() {
-    const rows = ok(await sb.from('posts').select(`*, author:profiles(${PCOLS}), post_likes(user_id)`).order('created_at', { ascending: false }).limit(60));
+    const rows = ok(await sb.from('posts').select(`*, author:profiles!posts_author_id_fkey(${PCOLS}), post_likes(user_id)`).order('created_at', { ascending: false }).limit(60));
     return rows.map((r) => ({ ...r, likes: r.post_likes.length, liked: r.post_likes.some((l) => l.user_id === uid) }));
   },
   async createPost(p) { ok(await sb.from('posts').insert({ author_id: uid, body: p.body || '', phrase_id: p.phrase_id || null, sticker_id: p.sticker_id || null, bg: p.bg || null })); },
@@ -95,7 +95,7 @@ const api = {
     if (on) ok(await sb.from('post_likes').insert({ post_id: id, user_id: uid }));
     else ok(await sb.from('post_likes').delete().eq('post_id', id).eq('user_id', uid));
   },
-  async stories() { return ok(await sb.from('stories').select(`*, author:profiles(${PCOLS})`).gt('expires_at', new Date().toISOString()).order('created_at')); },
+  async stories() { return ok(await sb.from('stories').select(`*, author:profiles!stories_author_id_fkey(${PCOLS})`).gt('expires_at', new Date().toISOString()).order('created_at')); },
   async createStory(s) { ok(await sb.from('stories').insert({ author_id: uid, body: s.body || '', phrase_id: s.phrase_id || null, sticker_id: s.sticker_id || null, bg: s.bg || null })); },
   async deleteStory(id) { ok(await sb.from('stories').delete().eq('id', id)); },
 
@@ -103,6 +103,12 @@ const api = {
   async bump(kind, item) { try { await sb.rpc('bump_usage', { k: kind, item }); } catch {} },
   async myUsage() { return ok(await sb.from('usage').select('kind,item_id,uses').order('uses', { ascending: false }).limit(100)); },
   async trending() { return ok(await sb.rpc('trending', { days: 7 })); },
+  async ai(payload) {
+    const { data } = await sb.auth.getSession(); const t = data.session?.access_token; if (!t) throw new Error('not_allowed');
+    let r; try { r = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify(payload) }); } catch { throw new Error('network'); }
+    if (r.status === 404 || r.status === 501) throw new Error('ai_local');
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'ai_failed'); return j;
+  },
   async deleteAccount() { ok(await sb.rpc('delete_my_account')); await sb.auth.signOut(); },
   get uid() { return uid; },
 };

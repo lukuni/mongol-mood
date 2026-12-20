@@ -382,6 +382,27 @@ language sql stable security definer set search_path = public as $$
   group by kind, item_id order by 3 desc limit 20;
 $$;
 
+-- AI туслахын өдрийн хязгаар (хэрэглэгч бүр өдөрт lim удаа)
+create table if not exists public.ai_usage (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  day     date not null default current_date,
+  n       integer not null default 0,
+  primary key (user_id, day)
+);
+alter table public.ai_usage enable row level security;
+drop policy if exists "ai usage own" on public.ai_usage;
+create policy "ai usage own" on public.ai_usage for select to authenticated using (user_id = auth.uid());
+create or replace function public.use_ai_quota(lim integer default 40) returns integer
+language plpgsql security definer set search_path = public as $$
+declare c integer; cap integer := greatest(1, least(coalesce(lim, 40), 200));
+begin
+  if auth.uid() is null then raise exception 'not_allowed'; end if;
+  insert into ai_usage (user_id, day, n) values (auth.uid(), current_date, 1)
+    on conflict (user_id, day) do update set n = ai_usage.n + 1 returning n into c;
+  if c > cap then raise exception 'ai_quota'; end if;
+  return cap - c;
+end $$;
+
 -- бүртгэлээ бүрмөсөн устгах
 create or replace function public.delete_my_account() returns void
 language sql security definer set search_path = public, auth as $$
@@ -396,7 +417,7 @@ begin
     'send_friend_request(uuid)', 'respond_friend_request(bigint,boolean)', 'accept_invite(text)', 'new_invite_code()',
     'remove_friend(uuid)', 'block_user(uuid)', 'unblock_user(uuid)', 'get_or_create_dm(uuid)', 'create_group(text,uuid[])',
     'add_group_members(uuid,uuid[])', 'leave_conversation(uuid)', 'mark_read(uuid)', 'list_conversations()',
-    'bump_usage(text,text)', 'trending(integer)', 'delete_my_account()',
+    'bump_usage(text,text)', 'trending(integer)', 'delete_my_account()', 'use_ai_quota(integer)',
     'are_friends(uuid,uuid)', 'is_blocked_between(uuid,uuid)', 'is_member(uuid)', 'can_see(uuid)', 'can_send(uuid)']
   loop
     execute format('revoke execute on function public.%s from public, anon', f);

@@ -20,6 +20,12 @@ const ERR = [
   [/title_required/, 'Бүлгийн нэрийг бичнэ үү.'],
   [/members_required/, 'Дор хаяж нэг найзаа сонгоно уу.'],
   [/row-level security|not_allowed|permission denied/i, 'Энэ үйлдлийг хийх эрхгүй байна.'],
+  [/ai_quota/, 'Өнөөдрийн AI хүсэлтийн хязгаар дууслаа. Маргааш дахин оролдоно уу.'],
+  [/ai_unavailable/, 'AI туслах хараахан тохируулагдаагүй байна (Vercel дээр GEMINI_API_KEY нэмнэ).'],
+  [/ai_busy/, 'AI түр завгүй байна. Хэдэн секундийн дараа дахин оролдоно уу.'],
+  [/ai_failed/, 'AI хариулж чадсангүй. Дахин оролдоно уу.'],
+  [/ai_local/, 'AI туслах зөвхөн Vercel дээр ажиллана (компьютер дээр python серверээр ажиллахгүй).'],
+  [/ai_demo|ai_needs_supabase/, 'AI туслах Supabase холбогдсон үед ажиллана.'],
   [/failed to fetch|network/i, 'Интернэт холболтоо шалгана уу.'],
 ];
 export function errText(e) {

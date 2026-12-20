@@ -72,6 +72,7 @@
           <button type="button" class="pill" id="postPhrase">+ Ерөөл, зүйр үг</button>
           <button type="button" class="pill" id="postSticker">+ Стикер</button>
           <button type="button" class="pill bgbtn" id="postBg" aria-label="Өнгө солих"><i></i></button>
+          <button type="button" class="pill ai-pill" id="postAi" title="AI туслах">✨ AI</button>
           <button class="pill hot" id="postBtn">Нийтлэх</button>
         </div>
       </form>
@@ -104,6 +105,7 @@
           <form class="in" id="tForm">
             <button type="button" class="stk-btn" id="tStk" aria-label="Стикер" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.4" fill="currentColor"/><circle cx="15" cy="10" r="1.4" fill="currentColor"/><path d="M8 14.5q4 3.5 8 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
             <input id="tQ" autocomplete="off" enterkeyhint="send" aria-label="Мессеж" placeholder="Мессеж бичих…" maxlength="2000">
+            <button type="button" class="ai-btn" id="tAi" aria-label="AI туслах: илүү сайхан монгол хувилбар санал болгох" title="AI туслах">✨</button>
             <button class="send" aria-label="Илгээх"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h12M10 4l6 6-6 6" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></button>
           </form>
         </div>
@@ -299,6 +301,8 @@
       <ul><li>Мессежийг зөвхөн тухайн чатын гишүүд уншина.</li><li>Пост, story-г зөвхөн таны найзууд харна.</li><li>Хэрэглэгчийн нэр, аватарыг бусад хэрэглэгч хайлтаар харж болно.</li><li>«Түгээмэл» жагсаалтад зөвхөн нийт тоо гардаг, хэн хэрэглэснийг харуулахгүй.</li></ul>
       <h2>Таны эрх</h2>
       <ul><li>Хүссэн үедээ хэрэглэгчийг хааж (block), гомдол мэдэгдэж болно.</li><li>«Би → Бүртгэл устгах» товчоор бүх мэдээллээ бүрмөсөн устгана.</li><li>Бид таны мэдээллийг зарахгүй, зар сурталчилгаанд ашиглахгүй.</li></ul>
+      <h2>AI туслах</h2>
+      <p>«✨ AI туслах»-ыг тохиргооноос асаасан үед л ажиллана. ✨ товч дарахад таны бичиж буй мессеж болон тухайн чатын сүүлийн 6 мессеж (нэргүйгээр, «Би/Найз» гэж) Google Gemini руу илгээгдэж, монгол хэлний санал авна. Товч дараагүй үед мессеж тань AI руу явахгүй. Google-ийн өгөгдөл боловсруулах нөхцөл үйлчилнэ.</p>
       <h2>Хүүхэд</h2>
       <p>13-аас доош насны хүүхэд эцэг эх, асран хамгаалагчийн зөвшөөрөлтэйгөөр ашиглана.</p>
       <h2>Холбоо барих</h2>

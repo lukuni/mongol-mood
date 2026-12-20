@@ -454,3 +454,18 @@ dialog.mm-dlg:has(.mdl.story){width:min(100vw,440px);height:min(100dvh,820px);ma
 .fsz .a1{font-size:14px;font-weight:700}.fsz .a2{font-size:22px;font-weight:700}
 .fs-prev{margin-top:10px;background:var(--warm);border-left:4px solid var(--gold);border-radius:12px;padding:10px 13px}
 .fs-prev b{display:block;font:700 calc(17px * var(--fs))/1.3 Montserrat,sans-serif}.fs-prev small{color:var(--mute);font-size:calc(13.5px * var(--fs))}
+
+/* ✨ AI */
+.ai-btn{width:44px;height:44px;border-radius:50%;border:1px solid var(--gold);background:var(--warm);flex:none;font-size:calc(19px * var(--fs));display:grid;place-items:center}
+.ai-btn:hover{transform:rotate(-8deg)}
+.ai-pill{border-color:var(--gold);background:var(--warm);color:var(--gold2)}
+.assist button.ai{border-color:var(--gold);background:linear-gradient(135deg,var(--warm),var(--card));color:var(--ink);max-width:320px}
+.assist .a-tip{flex:none;font-size:calc(12.5px * var(--fs));color:var(--mute);white-space:nowrap;padding:0 4px}
+.ai-load{animation:aip 1s ease-in-out infinite alternate}
+@keyframes aip{from{opacity:.45}to{opacity:1}}
+.ai-tg{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.ai-tg input{width:22px;height:22px;margin-top:2px;accent-color:var(--teal);flex:none}
+.ai-tg small{display:block;color:var(--mute);font-size:calc(13px * var(--fs));margin-top:3px}
+.assist[data-mode=ai]{flex-wrap:wrap;max-height:min(42vh,260px);overflow-y:auto;padding-bottom:4px}
+.assist[data-mode=ai] button{max-width:100%;white-space:normal;text-align:left;line-height:1.35;padding-top:6px;padding-bottom:6px}
+.assist[data-mode=ai] .a-lab{flex-basis:100%;margin-top:2px}
+.assist[data-mode=ai] .a-tip{white-space:normal;flex-basis:100%}

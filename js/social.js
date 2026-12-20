@@ -81,9 +81,41 @@ function assist(input, box, { onPhrase, replyCtx }) {
     else if (b.dataset.r !== undefined) onPhrase({ text: b.dataset.t, hint: st.byId[b.dataset.h] });
     else if (b.dataset.s) onPhrase({ sticker: b.dataset.s });
     else if (b.dataset.more) { box._o = (box._o || 0) + 1; draw(); }
+    else if (b.dataset.rw !== undefined) { input.value = box._ai.rewrites[+b.dataset.rw].text; input.focus(); S.api.bump('word', 'ai-rewrite'); draw(); }
+    else if (b.dataset.as !== undefined) {
+      const [i, j] = b.dataset.as.split(':').map(Number), sy = box._ai.synonyms[i], alt = sy.alts[j];
+      // яг таарвал, эсвэл латинаар бичсэн ижил үгийг (saihan ≈ сайхан) олж солино
+      let at = input.value.indexOf(sy.word), len = sy.word.length;
+      if (at < 0) { const want = norm(sy.word); for (const m of input.value.matchAll(/[\p{L}\p{N}_']+/gu)) if (norm(m[0]) === want) { at = m.index; len = m[0].length; break; } }
+      if (at >= 0) input.value = input.value.slice(0, at) + alt + input.value.slice(at + len); else input.value = (input.value + ' ' + alt).trim();
+      S.api.bump('word', alt); st.use.word[alt] = (st.use.word[alt] || 0) + 1; input.focus(); b.remove();
+    }
   });
   return draw;
 }
+
+/* ---------- ✨ AI туслах (Gemini, Vercel Function-ээр) ---------- */
+async function runAI(input, box, ctx = []) {
+  if (S.mode !== 'cloud') return toast(S.errText('ai_demo'));
+  if (!settings.get().ai) {
+    if (!await confirmBox('✨ AI туслахыг асаах уу? Товч дарахад таны бичиж буй мессеж болон чатын сүүлийн 6 мессеж Google Gemini руу илгээгдэж, илүү сайхан монгол хувилбар санал болгоно. Тохиргооноос хүссэн үедээ унтрааж болно.', 'Асаах')) return;
+    settings.set({ ai: true });
+  }
+  const text = input.value.trim(), mode = !text && ctx.length ? 'reply' : 'compose';
+  if (!text && !ctx.length) { toast('Эхлээд юу хэлэхээ бичээрэй'); return input.focus(); }
+  box.dataset.mode = 'ai'; box.innerHTML = '<span class="a-lab ai-load">✨ Бөмбөгөр бодож байна…</span>';
+  try {
+    const r = await S.api.ai({ mode, text, context: ctx }); box._ai = r;
+    let h = `<span class="a-lab">✨ ${mode === 'reply' ? 'Хариу' : 'Ингэж бичвэл'}:</span>` + r.rewrites.map((w, i) => `<button type="button" class="ai" data-rw="${i}" title="${esc(w.note || '')}">${esc(w.text)}</button>`).join('');
+    if (r.synonyms.length) h += '<span class="a-lab">Ойролцоо:</span>' + r.synonyms.map((sy, i) => sy.alts.map((a, j) => `<button type="button" class="syn" data-as="${i}:${j}" title="«${esc(sy.word)}»-ын оронд">${esc(sy.word)} → ${esc(a)}</button>`).join('')).join('');
+    const ph = r.phrase_ids.map((id) => st.byId[id]).filter(Boolean);
+    if (ph.length) h += '<span class="a-lab">Сангаас:</span>' + ph.map((p) => `<button type="button" class="say" data-p="${p.id}" title="${esc(p.en)}">${esc(p.mn)}</button>`).join('');
+    if (r.tip) h += `<span class="a-tip">💡 ${esc(r.tip)}</span>`;
+    box.innerHTML = h || '<span class="a-lab">Санал олдсонгүй</span>';
+    if (typeof r.remaining === 'number' && r.remaining <= 5) toast(`Өнөөдөр AI-аас дахиад ${r.remaining} удаа асууж болно`);
+  } catch (e) { box.innerHTML = ''; fail(e); }
+}
+const threadCtx = () => S.msgs.slice(-6).filter((m) => m.sender_id && !S.blockedIds.has(m.sender_id)).map((m) => ({ me: m.sender_id === S.me.id, t: m.kind === 'sticker' ? `[стикер: ${STICKERS[m.sticker_id]?.label || ''}]` : (st.byId[m.phrase_id]?.mn || m.body) }));
 function replyChips(msg) {
   const text = msg.kind === 'sticker' ? (STICKERS[msg.sticker_id]?.label || '') : msg.body;
   const it = msg.kind === 'sticker' ? { id: STICKERS[msg.sticker_id]?.intents[0] || 'none' } : intentOf(text);
@@ -227,6 +259,7 @@ function initChat() {
   $('#tTrayTabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { S.pack = b.dataset.pk; drawTTray(); } });
   $('#tTray').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) sendFromThread({ sticker: b.dataset.s }); });
   $('#tMenu').addEventListener('click', threadMenu);
+  $('#tAi').addEventListener('click', () => runAI($('#tQ'), $('#tAssist'), threadCtx()));
   $('#newGroup').addEventListener('click', groupModal);
   $('#tMsgs').addEventListener('click', (e) => {
     const inf = e.target.closest('[data-inf]');
@@ -252,12 +285,13 @@ ${big ? `<div class="p-big" style="background:${BG[p.bg]}">${p.body ? `<p>${esc(
 <footer><button class="like" aria-pressed="${p.liked}" aria-label="Таалагдлаа">♥ <span>${p.likes || ''}</span></button>${ph ? `<button class="p-use" data-p="${ph.id}">Чатад ашиглах</button>` : ''}${p.sticker_id ? `<button class="p-use" data-s="${p.sticker_id}">Стикер илгээх</button>` : ''}</footer></article>`;
 }
 async function loadFeed() {
-  try {
-    const [posts, stories] = await Promise.all([S.api.feed(), S.api.stories()]);
-    posts.forEach((p) => remember([p.author])); stories.forEach((s) => remember([s.author]));
-    S.posts = posts; S.stories = stories; drawStories(); drawPosts();
-    S.api.trending().then((rows) => import('./library.js').then((L) => { L.drawTrending(rows, $('#trend')); L.drawTrending(rows); })).catch(() => {});
-  } catch (e) { fail(e); }
+  // пост, story-г тусад нь ачаална — нэг нь алдаа өгсөн ч нөгөө нь харагдана
+  const [pr, sr] = await Promise.allSettled([S.api.feed(), S.api.stories()]);
+  S.posts = pr.status === 'fulfilled' ? pr.value : []; S.stories = sr.status === 'fulfilled' ? sr.value : [];
+  S.posts.forEach((p) => remember([p.author])); S.stories.forEach((s) => remember([s.author]));
+  drawStories(); drawPosts();
+  const bad = [pr, sr].find((r) => r.status === 'rejected'); if (bad) { console.error(bad.reason); fail(bad.reason); }
+  S.api.trending().then((rows) => import('./library.js').then((L) => { L.drawTrending(rows, $('#trend')); L.drawTrending(rows); })).catch(() => {});
 }
 function drawPosts() {
   $('#posts').innerHTML = S.posts.length ? S.posts.map(postHtml).join('') : `<div class="card empty-feed">${gerSvg('wink')}<p>Энд таны болон найзуудын пост харагдана. <a href="#me">Найз нэмээд</a> эхний постоо нийтлээрэй!</p></div>`;
@@ -326,6 +360,7 @@ function drawPostAttach() {
 function initFeed() {
   const ta = $('#postText');
   assist(ta, $('#postAssist'), { onPhrase: (x) => { if (x.phrase) S.draft.phrase = x.phrase; if (x.sticker) S.draft.sticker = x.sticker; drawPostAttach(); } });
+  $('#postAi').addEventListener('click', () => runAI(ta, $('#postAssist')));
   $('#postPhrase').addEventListener('click', async () => { const p = await pickPhrase(); if (p) { S.draft.phrase = p; drawPostAttach(); } });
   $('#postSticker').addEventListener('click', async () => { const s = await pickSticker(); if (s) { S.draft.sticker = s; drawPostAttach(); } });
   $('#postBg').addEventListener('click', () => { const i = BG_KEYS.indexOf(S.draft.bg); S.draft.bg = BG_KEYS[(i + 1) % BG_KEYS.length]; drawPostAttach(); });

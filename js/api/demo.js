@@ -213,6 +213,7 @@ const api = {
   async bump(kind, item) { fresh(); if (!uid) return; const r = db.usage.find((u) => u.user_id === uid && u.kind === kind && u.item_id === item); if (r) { r.uses++; r.last_used = now(); } else db.usage.push({ user_id: uid, kind, item_id: String(item).slice(0, 40), uses: 1, last_used: now() }); save(); },
   async myUsage() { need(); return db.usage.filter((u) => u.user_id === uid).sort((a, b) => b.uses - a.uses).slice(0, 100); },
   async trending() { fresh(); const m = {}; db.usage.filter((u) => u.kind !== 'word').forEach((u) => { const k = u.kind + '|' + u.item_id; m[k] = (m[k] || 0) + u.uses; }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([k, total]) => { const [kind, item_id] = k.split('|'); return { kind, item_id, total }; }); },
+  async ai() { throw new Error('ai_demo'); },
   async deleteAccount() {
     need(); const id = uid;
     db.users = db.users.filter((u) => u.id !== id); db.requests = db.requests.filter((r) => r.from_id !== id && r.to_id !== id);

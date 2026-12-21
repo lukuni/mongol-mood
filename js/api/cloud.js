@@ -109,6 +109,12 @@ const api = {
     if (r.status === 404 || r.status === 501) throw new Error('ai_local');
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'ai_failed'); return j;
   },
+  // ---- санал хүсэлт ----
+  async submitFeedback(f) { ok(await sb.rpc('submit_feedback', { k: f.kind, msg: f.message, contact: f.contact || null, pg: f.page || null })); },
+  async isAdmin() { if (!uid) return false; const { data, error } = await sb.rpc('is_admin'); return !error && !!data; },
+  async listFeedback() { return ok(await sb.from('feedback').select(`*, author:profiles!feedback_user_id_fkey(${PCOLS})`).order('created_at', { ascending: false }).limit(300)); },
+  async setFeedbackStatus(id, status) { ok(await sb.from('feedback').update({ status }).eq('id', id)); },
+  async deleteFeedback(id) { ok(await sb.from('feedback').delete().eq('id', id)); },
   async deleteAccount() { ok(await sb.rpc('delete_my_account')); await sb.auth.signOut(); },
   get uid() { return uid; },
 };

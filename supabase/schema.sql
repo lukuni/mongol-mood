@@ -409,6 +409,54 @@ language sql security definer set search_path = public, auth as $$
   delete from auth.users where id = auth.uid();
 $$;
 
+
+-- ---------- САНАЛ ХҮСЭЛТ (зөвхөн админ уншина) ----------
+-- Өөрийгөө админ болгох:  insert into public.admins (user_id) select id from auth.users where email = 'ТАНЫ@ИМЭЙЛ';
+create table if not exists public.admins (
+  user_id    uuid primary key references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+alter table public.admins enable row level security;   -- бодлого байхгүй = API-аар хэн ч уншиж, өөрчилж чадахгүй
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from admins where user_id = auth.uid());
+$$;
+
+create table if not exists public.feedback (
+  id         bigint generated always as identity primary key,
+  user_id    uuid references public.profiles(id) on delete set null,
+  kind       text not null default 'idea' check (kind in ('idea', 'bug', 'thanks', 'other')),
+  message    text not null check (char_length(message) between 2 and 2000),
+  contact    text check (char_length(contact) <= 120),
+  page       text check (char_length(page) <= 60),
+  status     text not null default 'new' check (status in ('new', 'read', 'done')),
+  created_at timestamptz not null default now()
+);
+create index if not exists feedback_by_time on public.feedback (created_at desc);
+alter table public.feedback enable row level security;
+drop policy if exists "feedback admin read" on public.feedback;
+create policy "feedback admin read" on public.feedback for select to authenticated using (is_admin());
+drop policy if exists "feedback admin update" on public.feedback;
+create policy "feedback admin update" on public.feedback for update to authenticated using (is_admin()) with check (is_admin());
+drop policy if exists "feedback admin delete" on public.feedback;
+create policy "feedback admin delete" on public.feedback for delete to authenticated using (is_admin());
+revoke insert, update on public.feedback from anon, authenticated;
+grant update (status) on public.feedback to authenticated;
+
+-- санал илгээх (нэвтэрсэн: өдөрт 10, нэвтрээгүй: нийтдээ цагт 30)
+create or replace function public.submit_feedback(k text, msg text, contact text default null, pg text default null) returns void
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid();
+begin
+  msg := trim(coalesce(msg, ''));
+  if char_length(msg) < 2 then raise exception 'feedback_empty'; end if;
+  if me is not null then
+    if (select count(*) from feedback where user_id = me and created_at > now() - interval '1 day') >= 10 then raise exception 'feedback_limit'; end if;
+  elsif (select count(*) from feedback where user_id is null and created_at > now() - interval '1 hour') >= 30 then raise exception 'feedback_limit'; end if;
+  insert into feedback (user_id, kind, message, contact, page)
+  values (me, case when k in ('idea', 'bug', 'thanks', 'other') then k else 'other' end, left(msg, 2000), nullif(left(trim(coalesce(contact, '')), 120), ''), left(pg, 60));
+end $$;
+
 -- RPC-г зөвхөн нэвтэрсэн хэрэглэгч дуудна
 do $$
 declare f text;
@@ -417,13 +465,17 @@ begin
     'send_friend_request(uuid)', 'respond_friend_request(bigint,boolean)', 'accept_invite(text)', 'new_invite_code()',
     'remove_friend(uuid)', 'block_user(uuid)', 'unblock_user(uuid)', 'get_or_create_dm(uuid)', 'create_group(text,uuid[])',
     'add_group_members(uuid,uuid[])', 'leave_conversation(uuid)', 'mark_read(uuid)', 'list_conversations()',
-    'bump_usage(text,text)', 'trending(integer)', 'delete_my_account()', 'use_ai_quota(integer)',
+    'bump_usage(text,text)', 'trending(integer)', 'delete_my_account()', 'use_ai_quota(integer)', 'is_admin()',
     'are_friends(uuid,uuid)', 'is_blocked_between(uuid,uuid)', 'is_member(uuid)', 'can_see(uuid)', 'can_send(uuid)']
   loop
     execute format('revoke execute on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);
   end loop;
 end $$;
+
+-- санал хүсэлтийг нэвтрээгүй хүн ч илгээж болно
+revoke execute on function public.submit_feedback(text, text, text, text) from public;
+grant execute on function public.submit_feedback(text, text, text, text) to anon, authenticated;
 
 -- ---------- БОДИТ ЦАГ (Realtime) ----------
 do $$

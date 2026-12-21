@@ -214,6 +214,14 @@ const api = {
   async myUsage() { need(); return db.usage.filter((u) => u.user_id === uid).sort((a, b) => b.uses - a.uses).slice(0, 100); },
   async trending() { fresh(); const m = {}; db.usage.filter((u) => u.kind !== 'word').forEach((u) => { const k = u.kind + '|' + u.item_id; m[k] = (m[k] || 0) + u.uses; }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([k, total]) => { const [kind, item_id] = k.split('|'); return { kind, item_id, total }; }); },
   async ai() { throw new Error('ai_demo'); },
+  async submitFeedback(f) {
+    fresh(); const msg = String(f.message || '').trim(); if (msg.length < 2) err('feedback_empty');
+    db.feedback = db.feedback || []; db.feedback.push({ id: nid(), user_id: uid, kind: f.kind || 'idea', message: msg.slice(0, 2000), contact: String(f.contact || '').slice(0, 120) || null, page: f.page || null, status: 'new', created_at: now() }); save();
+  },
+  async isAdmin() { return !!uid; }, // демо горимд нэвтэрсэн хүн бүр (зөвхөн энэ браузерын) саналыг харна
+  async listFeedback() { fresh(); return (db.feedback || []).slice().reverse().map((f) => ({ ...f, author: pub(prof(f.user_id)) })); },
+  async setFeedbackStatus(id, status) { fresh(); const f = (db.feedback || []).find((x) => x.id === id); if (f) { f.status = status; save(); } },
+  async deleteFeedback(id) { fresh(); db.feedback = (db.feedback || []).filter((x) => x.id !== id); save(); },
   async deleteAccount() {
     need(); const id = uid;
     db.users = db.users.filter((u) => u.id !== id); db.requests = db.requests.filter((r) => r.from_id !== id && r.to_id !== id);

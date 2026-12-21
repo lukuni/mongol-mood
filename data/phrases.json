@@ -364,10 +364,7 @@
    "use": "Өдөр тутмын талархал.",
    "reply": "Зүгээр ээ / Буян нь дэлгэрэг!",
    "src": "trad",
-   "intents": [],
-   "say": [
-    "thanks"
-   ]
+   "intents": []
   },
   {
    "id": "thanks-002",
@@ -377,10 +374,7 @@
    "use": "Чин сэтгэлээсээ талархахад.",
    "reply": "Буян нь дэлгэрэг!",
    "src": "trad",
-   "intents": [],
-   "say": [
-    "thanks"
-   ]
+   "intents": []
   },
   {
    "id": "thanks-003",
@@ -389,10 +383,7 @@
    "en": "I'm grateful",
    "use": "Албан, хүндэтгэлтэй талархал.",
    "src": "trad",
-   "intents": [],
-   "say": [
-    "thanks"
-   ]
+   "intents": []
   },
   {
    "id": "thanks-004",
@@ -404,8 +395,7 @@
    "src": "trad",
    "intents": [
     "thanks"
-   ],
-   "say": []
+   ]
   },
   {
    "id": "thanks-005",
@@ -417,8 +407,7 @@
    "intents": [
     "thanks",
     "sorry"
-   ],
-   "say": []
+   ]
   },
   {
    "id": "thanks-006",
@@ -428,10 +417,7 @@
    "use": "Чин сэтгэлийн тусламжид гүн талархахад.",
    "origin": "Цагаан өнгө монголчуудад ариун, гэгээн сэтгэлийн бэлгэдэл. Цагаан идээг хамгийн хүндтэйд тооцдог.",
    "src": "trad",
-   "intents": [],
-   "say": [
-    "thanks"
-   ]
+   "intents": []
   },
   {
    "id": "thanks-007",
@@ -440,10 +426,7 @@
    "en": "I will never forget your kindness",
    "use": "Их тус хүртсэн үедээ.",
    "src": "trad",
-   "intents": [],
-   "say": [
-    "thanks"
-   ]
+   "intents": []
   },
   {
    "id": "thanks-008",
@@ -453,10 +436,7 @@
    "use": "Тусламж авсны дараа.",
    "reply": "Тусалж чадсандаа баяртай байна.",
    "src": "modern",
-   "intents": [],
-   "say": [
-    "thanks"
-   ]
+   "intents": []
   },
   {
    "id": "thanks-009",
@@ -465,10 +445,7 @@
    "en": "Thanks for caring",
    "use": "Хэн нэгэн таны төлөө санаа зовоход.",
    "src": "modern",
-   "intents": [],
-   "say": [
-    "thanks"
-   ]
+   "intents": []
   },
   {
    "id": "thanks-010",
@@ -479,8 +456,7 @@
    "src": "modern",
    "intents": [
     "thanks"
-   ],
-   "say": []
+   ]
   },
   {
    "id": "sorry-001",
@@ -490,10 +466,7 @@
    "use": "Өдөр тутамд.",
    "reply": "Зүгээр ээ.",
    "src": "trad",
-   "intents": [],
-   "say": [
-    "sorry"
-   ]
+   "intents": []
   },
   {
    "id": "sorry-002",
@@ -502,10 +475,7 @@
    "en": "Please forgive me",
    "use": "Илүү гүн, чин сэтгэлийн уучлал.",
    "src": "trad",
-   "intents": [],
-   "say": [
-    "sorry"
-   ]
+   "intents": []
   },
   {
    "id": "sorry-003",
@@ -515,10 +485,7 @@
    "use": "Санамсаргүй алдаа гаргасан үед.",
    "reply": "Зүгээр ээ, санаа бүү зов.",
    "src": "modern",
-   "intents": [],
-   "say": [
-    "sorry"
-   ]
+   "intents": []
   },
   {
    "id": "sorry-004",
@@ -527,10 +494,7 @@
    "en": "Sorry I'm late",
    "use": "Хоцорсон үедээ.",
    "src": "modern",
-   "intents": [],
-   "say": [
-    "sorry"
-   ]
+   "intents": []
   },
   {
    "id": "sorry-005",
@@ -541,8 +505,7 @@
    "src": "modern",
    "intents": [
     "sorry"
-   ],
-   "say": []
+   ]
   },
   {
    "id": "wish-001",
@@ -1474,10 +1437,6 @@
    "src": "trad",
    "intents": [
     "food"
-   ],
-   "say": [
-    "thanks",
-    "food"
    ]
   },
   {
@@ -1489,10 +1448,6 @@
    "src": "modern",
    "intents": [
     "food"
-   ],
-   "say": [
-    "food",
-    "thanks"
    ]
   },
   {

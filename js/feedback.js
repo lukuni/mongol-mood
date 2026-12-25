@@ -1,5 +1,6 @@
 // Санал хүсэлт: илгээх цонх (бүх хэрэглэгч) + ирсэн саналын жагсаалт (зөвхөн админ)
-import { $, $$, esc, toast, timeAgo, avatar, openModal, closeModal, confirmBox } from './core.js';
+import { $, $$, esc, toast, timeAgo, avatar, openModal, closeModal, confirmBox, copy } from './core.js';
+import { summarize, statRows, statText, csv } from './metrics.js';
 
 const KINDS = [
   { id: 'idea', ic: '💡', name: 'Санал' },
@@ -60,7 +61,15 @@ function draw() {
 }
 function setBadge(n) { const b = $('#admBadge'); if (b) { b.hidden = !n; b.textContent = n; } }
 async function refreshBadge() { try { const l = await F.api.listFeedback(); setBadge(l.filter((f) => f.status === 'new').length); } catch {} }
+let MROWS = [];
+async function adminStats() {
+  try { MROWS = await F.api.allMetrics(); } catch (e) { $('#admStats').innerHTML = `<p class="empty">${esc(F.errText(e))}</p>`; return; }
+  const t = summarize(MROWS);
+  $('#admStUsers').textContent = `${t.users} хэрэглэгч`;
+  $('#admStats').innerHTML = statRows(t).map(([k, v]) => `<div class="stat"><b>${esc(String(v))}</b><small>${esc(k)}</small></div>`).join('');
+}
 export async function showAdmin() {
+  if (F.isAdmin) adminStats();
   if (!F.isAdmin) { $('#admList').innerHTML = '<p class="empty">Энэ хуудсыг зөвхөн админ харна.</p>'; $('#admFilter').innerHTML = ''; return; }
   $('#admList').innerHTML = '<p class="empty">Ачаалж байна…</p>';
   try { F.list = await F.api.listFeedback(); draw(); } catch (e) { $('#admList').innerHTML = `<p class="empty">${esc(F.errText(e))}</p>`; }
@@ -78,6 +87,11 @@ export function initFeedback({ api, errText, mode }) {
   document.addEventListener('click', (e) => { if (e.target.closest('[data-feedback]')) { e.preventDefault(); openFeedback(); } });
   if (mode === 'demo') $('#admLead').textContent = 'Демо горим: зөвхөн энэ браузераас илгээсэн саналууд харагдана. Supabase холбоход бүх хэрэглэгчийн санал энд ирнэ.';
   $('#admRefresh').addEventListener('click', showAdmin);
+  $('#admStCopy').addEventListener('click', () => copy(statText(summarize(MROWS), `Mongol Mood — туршилтын нийт үзүүлэлт (${MROWS.length} хэрэглэгч)`), 'Үр дүн хуулагдлаа'));
+  $('#admStCsv').addEventListener('click', () => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv(MROWS)], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'mongol-mood-turshilt.csv'; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  });
   $('#admFilter').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) { F.filter = b.dataset.f; draw(); } });
   $('#admList').addEventListener('click', async (e) => {
     const art = e.target.closest('.fb'); if (!art) return; const id = Number(art.dataset.id), f = F.list.find((x) => x.id === id);

@@ -1,16 +1,19 @@
 // Mongol Mood — эхлэл, хуудас солих
-import { $, $$, st, loadData, toast, openModal } from './core.js';
+import { $, $$, st, loadData, toast, openModal, copy, canShare, share } from './core.js';
 import * as settings from './settings.js';
-import { gerSvg } from './stickers.js';
 import { api, MODE, errText } from './api/index.js';
-import { initBot, botShow } from './bot.js';
-import { initLib } from './library.js';
-import { initStickers } from './stickerpage.js';
 import { initSocial, social, shareToChat } from './social.js';
+import { initMetrics } from './metrics.js';
+import { initWords, wodPopup } from './words.js';
+import { sorilShow } from './soril.js';
+import { initHome } from './home.js';
+import { initI18n, reapply } from './i18n.js';
+import { initPassword, afterSession, onAuthEvent } from './password.js';
 import { initFeedback, showAdmin, checkAdmin, clearAdmin } from './feedback.js';
 
-const VIEWS = ['feed', 'chat', 'bot', 'san', 'stiker', 'me', 'tukhai', 'nuuts', 'admin'];
-const TAB_OF = { bot: 'chat', tukhai: 'me', nuuts: 'me', admin: 'me' };
+const VIEWS = ['feed', 'chat', 'soril', 'me', 'tukhai', 'nuuts', 'admin'];
+const TAB_OF = { soril: 'chat', tukhai: 'me', nuuts: 'me', admin: 'me' };
+const OLD = { bot: 'soril', san: 'chat', stiker: 'chat' }; // хуучин холбоосууд
 const GATED = ['feed', 'chat', 'me', 'admin'];
 const parse = () => { const [v, arg] = location.hash.replace(/^#/, '').split('/'); return { v: v || 'feed', arg: arg ? decodeURIComponent(arg) : null }; };
 
@@ -22,6 +25,7 @@ async function route() {
     else { if (arg) { sessionStorage.setItem('mm-invite', arg); toast('Нэвтэрсний дараа найз болно'); } history.replaceState(null, '', '#feed'); v = 'feed'; }
     arg = null;
   }
+  if (OLD[v]) { v = OLD[v]; arg = null; history.replaceState(null, '', '#' + v); }
   if (!VIEWS.includes(v)) v = 'feed';
   const view = GATED.includes(v) && !social.loggedIn ? 'auth' : v;
   st.view = view;
@@ -30,9 +34,10 @@ async function route() {
   $$('[data-tab]').forEach((a) => { if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (view !== lastView || view !== 'chat') window.scrollTo({ top: 0 });
   lastView = view;
-  if (view === 'bot') botShow();
+  if (view === 'soril') { sorilShow(); reapply(); return; }
   if (view === 'admin') { await showAdmin(); return; }
   if (view !== 'auth') await social.show(v, arg);
+  reapply();
 }
 export function go(path) { if (location.hash !== '#' + path) history.pushState(null, '', '#' + path); route(); }
 window.addEventListener('hashchange', route);
@@ -43,18 +48,23 @@ async function onSession(session) {
   if (session && !social.loggedIn && !busy) { busy = true; try { if (await social.login()) await checkAdmin(); } finally { busy = false; } }
   if (!session && social.loggedIn) { social.logout(); clearAdmin(); }
   route();
+  afterSession(social.loggedIn);
+  if (!popped) { popped = true; setTimeout(() => { if (!document.querySelector('dialog[open]')) wodPopup(); }, 600); }
 }
+let popped = false;
 
 async function main() {
   settings.init();
   settings.mountUI($('#setBody'));
   $('#authLook').addEventListener('click', () => { const m = openModal('<div class="m-h"><b>Харагдах байдал</b><button class="x" data-close aria-label="Хаах">✕</button></div><div></div>', { cls: 'wide' }); settings.mountUI(m.lastElementChild); });
-  $('#brandIco').innerHTML = gerSvg('happy');
   await loadData();
-  initBot(); initLib(shareToChat); initStickers(shareToChat);
+  initMetrics(api);
   initSocial({ api, MODE, errText, go });
+  initHome(); initI18n();
+  initWords({ sendText: (text) => (social.loggedIn ? shareToChat({ text }) : canShare ? share(text) : copy(text, 'Хуулагдлаа — найздаа илгээгээрэй')) });
   initFeedback({ api, errText, mode: MODE });
-  api.onAuth((ev, session) => { if (ev === 'TOKEN_REFRESHED') return; onSession(session); });
+  initPassword({ api, errText, mode: MODE });
+  api.onAuth((ev, session) => { onAuthEvent(ev); if (ev === 'TOKEN_REFRESHED') return; onSession(session); });
   await onSession(await api.session());
 }
 main().catch((err) => { console.error(err); document.querySelector('#main').insertAdjacentHTML('afterbegin', '<p style="padding:20px">Апп ачаалж чадсангүй. Хуудсаа дахин ачаална уу.</p>'); });

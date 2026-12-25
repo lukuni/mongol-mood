@@ -1,21 +1,30 @@
 // Сошиал: нэвтрэх, профайл, найз, чат (2 хүн + бүлэг), пост, story, хэрэглээний жагсаалт
+import { pwHide } from './password.js';
 import {
   $, $$, esc, pick, st, toast, copy, canShare, share, timeAgo, clock, avatar, BG, BG_KEYS, mobile,
-  intentOf, phrasesFor, sayFor, replyHint, stickersFor, synonymsFor, STICKERS, stickerSvg, trayHtml, norm,
-  openModal, closeModal, pickPhrase, pickSticker, confirmBox,
+  intentOf, phrasesFor, replyHint, stickersFor, stickersForText, wordAltsFor, STICKERS, stickerSvg, trayHtml, norm,
+  openModal, closeModal, pickPhrase, pickSticker, confirmBox, MASCOT,
 } from './core.js';
-import { gerSvg } from './stickers.js';
+import { EMOJI, emojiImg, emojify, onlyEmoji } from './emoji.js';
+import { track, metricsLogin, metricsLogout, drawStats, copyStats } from './metrics.js';
+import { wordPanel, wordPanelAsync, drawSaved, setWordSender, refreshWod } from './words.js';
+import { cardHtml, cardEditor, downloadGif } from './card.js';
+import { trendPanel, proverbPanel, bgPanel, chatBg, nicePanel } from './chatx.js';
+import { pickFile, shrink, safeImg } from './media.js';
 import * as settings from './settings.js';
 
 const S = {
   api: null, mode: 'demo', errText: (e) => String(e), go: null, onLoginCb: null,
   session: null, me: null, fd: { friends: [], incoming: [], outgoing: [], blocked: [] }, blockedIds: new Set(),
-  convs: [], cur: null, msgs: [], seen: new Set(), prof: {}, unsub: null, pack: 'mongol',
-  draft: { phrase: null, sticker: null, bg: null }, stories: [], refreshT: null, sending: false,
+  convs: [], cur: null, msgs: [], seen: new Set(), prof: {}, unsub: null, pack: 'baga',
+  draft: { phrase: null, sticker: null, bg: null, image: null }, stories: [], refreshT: null, sending: false,
 };
 const remember = (ps) => (ps || []).forEach((p) => { if (p) S.prof[p.id] = p; });
 const nameOf = (id) => (id === S.me?.id ? 'Би' : S.prof[id]?.display_name || S.prof[id]?.username || 'Хэрэглэгч');
 const fail = (e) => toast(S.errText(e));
+const REL = ['Найз', 'Гэр бүл', 'Ахмад', 'Дүү', 'Хамт олон', 'Хайртай хүн'];
+const relOf = (id) => (settings.get().rel || {})[id] || '';
+const curPartner = () => { const c = S.convs.find((x) => x.id === S.cur); return c && !c.is_group ? c.members.find((m) => m.id !== S.me?.id) : null; };
 const STOP = new Set('би чи та бид тэд энэ тэр гэж юу яаж бол байна байгаа байсан байх байдаг болно биш бас мөн шүү уу үү вэ бэ дээ даа минь чинь нь ч гэхдээ тэгээд одоо маш их за тийм үгүй ямар хэн хаана хэзээ гэх гэсэн гээд надад чамд танд манай танай миний чиний ок ok haha хаха ш дэ юм'.split(' '));
 
 /* =================== НЭВТРЭХ =================== */
@@ -24,12 +33,13 @@ function setAuthMode(m) {
   authMode = m;
   $$('#authForm .seg button').forEach((b) => b.setAttribute('aria-selected', b.dataset.am === m));
   $$('#authForm .up').forEach((e) => { e.hidden = m !== 'up'; });
+  $$('#authForm .in').forEach((e) => { e.hidden = m !== 'in'; });
+  pwHide($('#authForm'));
   $('#authBtn').textContent = m === 'up' ? 'Бүртгүүлэх' : 'Нэвтрэх';
   $('#authForm [name=password]').autocomplete = m === 'up' ? 'new-password' : 'current-password';
   $('#authErr').textContent = '';
 }
 function initAuth() {
-  $('#authSt').innerHTML = gerSvg('love');
   $('#authForm .seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setAuthMode(b.dataset.am); });
   $('#authForm').addEventListener('submit', async (e) => {
     e.preventDefault(); const f = new FormData(e.target), err = $('#authErr'); err.textContent = '';
@@ -54,44 +64,58 @@ function initAuth() {
 }
 
 /* =================== ТУСЛАХ: ойролцоо үг + хэлэх санаа =================== */
-// input/textarea дээр бичих үед ойролцоо үг, монгол хэллэг санал болгоно
+// input/textarea дээр бичих үед: ойролцоо үг, ховор үг, хэлц үг (зүйр үг, ерөөлийг түр хасав) + Бяцхан Монгол стикер
+const ALT_LAB = { syn: 'Ойролцоо үг', hon: 'Хүндэтгэлийн үг', loan: 'Монголоор', rare: 'Ховор үг', idiom: 'Хэлц үг' };
 function assist(input, box, { onPhrase, replyCtx }) {
   const draw = () => {
     const v = input.value;
-    if (!v.trim()) { const r = replyCtx?.(); box.innerHTML = r ? replyChips(r) : ''; box.dataset.mode = r ? 'reply' : ''; return; }
-    const syn = synonymsFor(v), it = intentOf(v), say = sayFor(it.id).filter((p) => p._n !== norm(v)).slice(0, 3);
-    let h = '';
-    if (syn) {
-      const lab = syn.type === 'hon' ? 'Хүндэтгэлийн үг' : syn.type === 'loan' ? 'Монголоор' : 'Ойролцоо үг';
-      h += `<span class="a-lab">${lab}:</span>` + syn.alts.map((a, i) => `<button type="button" class="syn ${syn.type}" data-syn="${i}" title="${esc(a.note || syn.note || '')}">${esc(a.t)}${a.note ? '<i>ⓘ</i>' : ''}</button>`).join('');
+    if (!v.trim()) {
+      const r = replyCtx?.(); const sk = r ? replyStickers(r) : [];
+      box.innerHTML = sk.length ? `<span class="a-lab">Стикерээр хариулах:</span>` + sk.map((x) => `<button type="button" class="s" data-s="${x.id}" aria-label="Стикер: ${esc(x.label)}">${stickerSvg(x.id, false)}</button>`).join('') : '';
+      box.dataset.mode = sk.length ? 'reply' : ''; box._lw = ''; return;
     }
-    if (say.length) h += `<span class="a-lab">Ингэж хэлж болно:</span>` + say.map((p) => `<button type="button" class="say" data-p="${p.id}" title="${esc(p.en)}">${esc(p.mn)}</button>`).join('');
-    box.innerHTML = h; box.dataset.mode = 'type'; box._syn = syn;
+    const alt = wordAltsFor(v), sk = stickersForText(v).slice(0, 4);
+    if (alt && box.id === 'tAssist' && ['Ахмад', 'Гэр бүл'].includes(relOf(curPartner()?.id))) alt.items.sort((a, b) => (b.type === 'hon') - (a.type === 'hon'));
+    let h = '';
+    if (alt) {
+      h += `<div class="alts" role="list" aria-label="«${esc(alt.word)}» гэдгийн оронд">` + alt.items.map((a, i) => `<button type="button" class="wcard alt ${a.type}" data-alt="${i}" role="listitem"><small>${ALT_LAB[a.type] || 'Санал'}${a.type === 'rare' || a.type === 'idiom' ? ' · «' + esc(alt.word) + '»' : ''}</small><b>${esc(a.t)}</b>${a.g ? `<span>${esc(a.g)}</span>` : ''}</button>`).join('') + '</div>';
+      const w = alt.word.toLowerCase(); clearTimeout(box._st);
+      if (box._lw !== w) box._st = setTimeout(() => { if (box._alt && box._alt.word.toLowerCase() === w && box._lw !== w) { box._lw = w; track.shown(); } }, 900);
+    }
+    if (sk.length) h += `<div class="sks">` + sk.map((x) => `<button type="button" class="s" data-s="${x.id}" title="${esc(x.label)}" aria-label="Стикер: ${esc(x.label)}">${stickerSvg(x.id, false)}</button>`).join('') + '</div>';
+    box.innerHTML = h; box.dataset.mode = h ? 'type' : ''; box._alt = alt;
   };
   input.addEventListener('input', draw);
   box.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.syn !== undefined) {
-      const syn = box._syn, a = syn.alts[+b.dataset.syn];
-      input.value = input.value.slice(0, syn.start) + a.t + input.value.slice(syn.end);
-      if (a.note) toast(a.note);
-      S.api.bump('word', a.t); st.use.word[a.t] = (st.use.word[a.t] || 0) + 1;
-      input.focus(); const pos = syn.start + a.t.length; input.setSelectionRange?.(pos, pos); draw();
-    } else if (b.dataset.p) onPhrase({ phrase: st.byId[b.dataset.p] });
-    else if (b.dataset.r !== undefined) onPhrase({ text: b.dataset.t, hint: st.byId[b.dataset.h] });
-    else if (b.dataset.s) onPhrase({ sticker: b.dataset.s });
-    else if (b.dataset.more) { box._o = (box._o || 0) + 1; draw(); }
-    else if (b.dataset.rw !== undefined) { input.value = box._ai.rewrites[+b.dataset.rw].text; input.focus(); S.api.bump('word', 'ai-rewrite'); draw(); }
+    if (b.dataset.alt !== undefined) {
+      const al = box._alt, a = al.items[+b.dataset.alt];
+      input.value = input.value.slice(0, al.start) + a.t + input.value.slice(al.end);
+      track.picked(); S.api.bump('word', a.t); st.use.word[a.t] = (st.use.word[a.t] || 0) + 1;
+      if (a.g && (a.type === 'rare' || a.type === 'idiom')) toast(`${a.t} — ${a.g}`);
+      input.focus(); const pos = al.start + a.t.length; input.setSelectionRange?.(pos, pos); box._lw = a.t.toLowerCase(); draw();
+    } else if (b.dataset.s) onPhrase({ sticker: b.dataset.s });
+    else if (b.dataset.rw !== undefined) { input.value = box._ai.rewrites[+b.dataset.rw].text; input.focus(); track.picked(); S.api.bump('word', 'ai-rewrite'); draw(); }
     else if (b.dataset.as !== undefined) {
       const [i, j] = b.dataset.as.split(':').map(Number), sy = box._ai.synonyms[i], alt = sy.alts[j];
       // яг таарвал, эсвэл латинаар бичсэн ижил үгийг (saihan ≈ сайхан) олж солино
       let at = input.value.indexOf(sy.word), len = sy.word.length;
       if (at < 0) { const want = norm(sy.word); for (const m of input.value.matchAll(/[\p{L}\p{N}_']+/gu)) if (norm(m[0]) === want) { at = m.index; len = m[0].length; break; } }
       if (at >= 0) input.value = input.value.slice(0, at) + alt + input.value.slice(at + len); else input.value = (input.value + ' ' + alt).trim();
-      S.api.bump('word', alt); st.use.word[alt] = (st.use.word[alt] || 0) + 1; input.focus(); b.remove();
+      track.picked(); S.api.bump('word', alt); st.use.word[alt] = (st.use.word[alt] || 0) + 1; input.focus(); b.remove();
     }
   });
   return draw;
+}
+// найзын сүүлийн мессежид стикерээр хариулах санал
+function replyStickers(msg) {
+  const text = msg.kind === 'sticker' ? (STICKERS[msg.sticker_id]?.label || '') : msg.body;
+  const id = msg.kind === 'sticker' ? STICKERS[msg.sticker_id]?.intents[0] : intentOf(text)?.id;
+  const REPLY = { thanks: ['mn-zugeer', 'mn-heart'], sorry: ['mn-zugeer', 'mn-hug'], greet: ['mn-cheer', 'mn-hello'], love: ['mn-heart', 'mn-wink', 'mn-hug'], miss: ['mn-hug', 'mn-heart'],
+    sad: ['mn-hug', 'mn-warrior'], exam: ['mn-grandpa', 'mn-warrior', 'mn-cool'], newjob: ['mn-grandpa', 'mn-cool'], congrats: ['mn-sheep', 'mn-cheer'], birthday: ['mn-grandma', 'mn-grandpa'],
+    sick: ['mn-grandma', 'mn-hug'], cold: ['mn-grandma'], travel: ['mn-camel', 'mn-horse'], bye: ['mn-camel', 'mn-horse'], sleep: ['mn-sleep', 'mn-cat'], food: ['mn-buuz', 'mn-airag'], home: ['mn-ger'], back: ['mn-ger'] };
+  const ids = REPLY[id] || [];
+  return [...ids.map((x) => STICKERS[x]).filter(Boolean), ...stickersFor(id || 'none').filter((x) => x.img && !ids.includes(x.id))].slice(0, 4);
 }
 
 /* ---------- ✨ AI туслах (Gemini, Vercel Function-ээр) ---------- */
@@ -103,38 +127,24 @@ async function runAI(input, box, ctx = []) {
   }
   const text = input.value.trim(), mode = !text && ctx.length ? 'reply' : 'compose';
   if (!text && !ctx.length) { toast('Эхлээд юу хэлэхээ бичээрэй'); return input.focus(); }
-  box.dataset.mode = 'ai'; box.innerHTML = '<span class="a-lab ai-load">✨ Бөмбөгөр бодож байна…</span>';
+  box.dataset.mode = 'ai'; box.innerHTML = '<span class="a-lab ai-load">✨ Бяцхан Монгол бодож байна…</span>';
   try {
     const r = await S.api.ai({ mode, text, context: ctx }); box._ai = r;
     let h = `<span class="a-lab">✨ ${mode === 'reply' ? 'Хариу' : 'Ингэж бичвэл'}:</span>` + r.rewrites.map((w, i) => `<button type="button" class="ai" data-rw="${i}" title="${esc(w.note || '')}">${esc(w.text)}</button>`).join('');
     if (r.synonyms.length) h += '<span class="a-lab">Ойролцоо:</span>' + r.synonyms.map((sy, i) => sy.alts.map((a, j) => `<button type="button" class="syn" data-as="${i}:${j}" title="«${esc(sy.word)}»-ын оронд">${esc(sy.word)} → ${esc(a)}</button>`).join('')).join('');
-    const ph = r.phrase_ids.map((id) => st.byId[id]).filter(Boolean);
-    if (ph.length) h += '<span class="a-lab">Сангаас:</span>' + ph.map((p) => `<button type="button" class="say" data-p="${p.id}" title="${esc(p.en)}">${esc(p.mn)}</button>`).join('');
     if (r.tip) h += `<span class="a-tip">💡 ${esc(r.tip)}</span>`;
     box.innerHTML = h || '<span class="a-lab">Санал олдсонгүй</span>';
     if (typeof r.remaining === 'number' && r.remaining <= 5) toast(`Өнөөдөр AI-аас дахиад ${r.remaining} удаа асууж болно`);
   } catch (e) { box.innerHTML = ''; fail(e); }
 }
 const threadCtx = () => S.msgs.slice(-6).filter((m) => m.sender_id && !S.blockedIds.has(m.sender_id)).map((m) => ({ me: m.sender_id === S.me.id, t: m.kind === 'sticker' ? `[стикер: ${STICKERS[m.sticker_id]?.label || ''}]` : (st.byId[m.phrase_id]?.mn || m.body) }));
-function replyChips(msg) {
-  const text = msg.kind === 'sticker' ? (STICKERS[msg.sticker_id]?.label || '') : msg.body;
-  const it = msg.kind === 'sticker' ? { id: STICKERS[msg.sticker_id]?.intents[0] || 'none' } : intentOf(text);
-  const hint = msg.kind === 'sticker' ? null : replyHint(text);
-  const rv = hint ? hint.reply.split(' / ') : [];
-  const ph = phrasesFor(it.id).filter((p) => !rv.map(norm).includes(p._n) && (!hint || p.id !== hint.id)).slice(0, 3);
-  const sk = stickersFor(it.id).slice(0, 2);
-  return `<span class="a-lab">Хариу санал:</span>` + rv.map((t) => `<button type="button" class="rp" data-r="1" data-t="${esc(t)}" data-h="${hint.id}">${esc(t)}</button>`).join('') +
-    ph.map((p) => `<button type="button" class="say" data-p="${p.id}" title="${esc(p.en)}">${esc(p.mn)}</button>`).join('') +
-    sk.map((s) => `<button type="button" class="s" data-s="${s.id}" aria-label="Стикер: ${esc(s.label)}">${stickerSvg(s.id, false)}</button>`).join('');
-}
-
 /* =================== ЧАТ =================== */
 const convTitle = (c) => c.is_group ? c.title : (c.members.find((m) => m.id !== S.me.id)?.display_name || 'Чат');
 const convAv = (c) => c.is_group ? `<span class="grp">${c.members.slice(0, 3).map((m) => avatar(m.avatar)).join('')}</span>` : avatar(c.members.find((m) => m.id !== S.me.id)?.avatar);
 function preview(c) {
   if (!c.last_kind) return 'Шинэ чат';
   const who = c.last_sender === S.me.id ? 'Та: ' : c.is_group ? nameOf(c.last_sender) + ': ' : '';
-  return who + (c.last_kind === 'sticker' ? 'Стикер илгээлээ' : c.last_body);
+  return who + (c.last_kind === 'sticker' ? 'Стикер илгээлээ' : c.last_kind === 'card' ? '🎞 Карт: ' + c.last_body : c.last_body);
 }
 async function loadConvs() {
   try { S.convs = await S.api.conversations(); } catch (e) { fail(e); return; }
@@ -143,7 +153,7 @@ async function loadConvs() {
 }
 function drawConvs() {
   $('#convs').innerHTML = S.convs.map((c) => `<a class="citem${c.id === S.cur ? ' on' : ''}" href="#chat/${c.id}"><span class="av">${convAv(c)}</span>
-<span class="cinfo"><b>${esc(convTitle(c))}</b><small>${esc(preview(c))}</small></span><span class="cmeta"><small>${c.last_kind ? timeAgo(c.last_message_at) : ''}</small>${c.unread ? `<i class="badge">${c.unread}</i>` : ''}</span></a>`).join('');
+<span class="cinfo"><b>${esc(convTitle(c))}</b><small>${emojify(esc(preview(c)))}</small></span><span class="cmeta"><small>${c.last_kind ? timeAgo(c.last_message_at) : ''}</small>${c.unread ? `<i class="badge">${c.unread}</i>` : ''}</span></a>`).join('');
   $('#convEmpty').hidden = S.convs.length > 0;
 }
 function refreshConvsSoon() { clearTimeout(S.refreshT); S.refreshT = setTimeout(loadConvs, 250); }
@@ -154,13 +164,14 @@ function msgHtml(m, prev) {
   const showName = c?.is_group && !mine && prev?.sender_id !== m.sender_id;
   let body;
   if (m.kind === 'sticker') body = `<div class="bst">${stickerSvg(m.sticker_id, true)}</div>`;
+  else if (m.kind === 'card') body = `<div class="bcard">${cardHtml(m.body, m.sticker_id)}</div>`;
   else if (m.kind === 'phrase' && st.byId[m.phrase_id]) { const p = st.byId[m.phrase_id]; body = `<div class="bb phr">${esc(p.mn)}<button class="inf" data-inf="${p.id}" aria-label="Утгыг харах">ⓘ</button></div>`; }
-  else body = `<div class="bb">${esc(m.body)}</div>`;
+  else body = onlyEmoji(m.body) ? `<div class="bb big-emj">${emojify(esc(m.body))}</div>` : `<div class="bb">${emojify(esc(m.body))}</div>`;
   return `<div class="m ${mine ? 'r' : 'o'}" data-id="${m.id}" data-s="${m.sender_id || ''}">${!mine && c?.is_group ? `<span class="mav">${prev?.sender_id === m.sender_id ? '' : avatar(S.prof[m.sender_id]?.avatar)}</span>` : ''}
 <div class="mw">${showName ? `<small class="mn">${esc(nameOf(m.sender_id))}</small>` : ''}${body}<small class="mt">${clock(m.created_at)}</small></div></div>`;
 }
 function drawMsgs() {
-  $('#tMsgs').innerHTML = S.msgs.length ? S.msgs.map((m, i) => msgHtml(m, S.msgs[i - 1])).join('') : '<p class="t-hint">Анхны мессежээ бичээрэй. Бичих явцад Бөмбөгөр монгол үг санал болгоно ✨</p>';
+  $('#tMsgs').innerHTML = S.msgs.length ? S.msgs.map((m, i) => msgHtml(m, S.msgs[i - 1])).join('') : '<p class="t-hint">Анхны мессежээ бичээрэй. Бичих явцад Бяцхан Монгол ойролцоо утгатай үг санал болгоно ✨</p>';
   $('#tMsgs').scrollTop = $('#tMsgs').scrollHeight;
 }
 function appendMsg(m) {
@@ -180,7 +191,9 @@ async function openConv(id) {
   if (!c) { toast('Чат олдсонгүй'); S.go('chat'); return; }
   $('#tEmpty').hidden = true; $('#tIn').hidden = false;
   $('#tAv').innerHTML = convAv(c); $('#tName').textContent = convTitle(c);
-  $('#tSub').textContent = c.is_group ? `${c.members.length} гишүүн` : '@' + (c.members.find((m) => m.id !== S.me.id)?.username || '');
+  const oth = !c.is_group && c.members.find((m) => m.id !== S.me.id);
+  $('#tSub').textContent = c.is_group ? `${c.members.length} гишүүн` : '@' + (oth?.username || '') + (relOf(oth?.id) ? ' · ' + relOf(oth.id) : '');
+  $('#tMsgs').dataset.bg = chatBg(id);
   $('#tMsgs').innerHTML = '<p class="t-hint">Ачаалж байна…</p>';
   try { S.msgs = await S.api.messages(id); } catch (e) { fail(e); S.msgs = []; }
   S.seen = new Set(S.msgs.map((m) => m.id)); drawMsgs();
@@ -192,17 +205,19 @@ async function sendIn(conv, m) {
   if (S.sending) return; S.sending = true;
   try {
     const row = await S.api.send(conv, m); if (conv === S.cur) appendMsg(row);
+    track.sent(m.kind);
     if (m.kind === 'phrase') { S.api.bump('phrase', m.phrase_id); st.use.phrase[m.phrase_id] = (st.use.phrase[m.phrase_id] || 0) + 1; }
     if (m.kind === 'sticker') { S.api.bump('sticker', m.sticker_id); st.use.sticker[m.sticker_id] = (st.use.sticker[m.sticker_id] || 0) + 1; }
     refreshConvsSoon();
   } catch (e) { fail(e); } finally { S.sending = false; }
 }
-function sendFromThread({ text, phrase, sticker }) {
+function sendFromThread({ text, phrase, sticker, card }) {
   if (!S.cur) return;
-  if (sticker) sendIn(S.cur, { kind: 'sticker', sticker_id: sticker });
+  if (card) sendIn(S.cur, { kind: 'card', body: card.text, sticker_id: card.st });
+  else if (sticker) sendIn(S.cur, { kind: 'sticker', sticker_id: sticker });
   else if (phrase) sendIn(S.cur, { kind: 'phrase', phrase_id: phrase.id, body: phrase.mn });
   else if (text?.trim()) {
-    const p = st.P.find((x) => x._n === norm(text)); // дата сан дахь хэллэгтэй яг таарвал тайлбартай илгээнэ
+    const p = /\p{Extended_Pictographic}/u.test(text) ? null : st.P.find((x) => x._n === norm(text)); // дата сан дахь хэллэгтэй яг таарвал тайлбартай илгээнэ (эможитой бол үгүй)
     sendIn(S.cur, p ? { kind: 'phrase', phrase_id: p.id, body: p.mn } : { kind: 'text', body: text.trim() });
   }
   $('#tQ').value = ''; tAssistDraw?.(); $('#tTrayWrap').hidden = true; $('#tStk').setAttribute('aria-expanded', 'false');
@@ -252,27 +267,66 @@ function reportModal(target) {
   });
 }
 function initChat() {
-  $('#tEmptySt').innerHTML = gerSvg('wink');
   $('#tForm').addEventListener('submit', (e) => { e.preventDefault(); sendFromThread({ text: $('#tQ').value }); });
   tAssistDraw = assist($('#tQ'), $('#tAssist'), { onPhrase: (x) => sendFromThread(x.hint ? { text: x.text } : x), replyCtx: lastIncoming });
   $('#tStk').addEventListener('click', () => { const w = $('#tTrayWrap'), open = w.hidden; w.hidden = !open; $('#tStk').setAttribute('aria-expanded', open); if (open) drawTTray(); });
   $('#tTrayTabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { S.pack = b.dataset.pk; drawTTray(); } });
-  $('#tTray').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) sendFromThread({ sticker: b.dataset.s }); });
+  $('#tTray').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.s) return sendFromThread({ sticker: b.dataset.s });
+    if (b.dataset.e) { insertAtCursor($('#tQ'), b.dataset.e); track.emoji(); return; }
+    if (b.dataset.ins) { insertAtCursor($('#tQ'), b.dataset.ins, true); track.picked(); S.api.bump('word', b.dataset.ins); }
+  });
+  $('#tTray').addEventListener('input', async (e) => { if (e.target.id !== 'wq') return; const q = e.target.value; const h = await wordPanelAsync(q); if ($('#wq')?.value === q) $('#wlist').innerHTML = h; });
   $('#tMenu').addEventListener('click', threadMenu);
+  $('#tChips').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tc]'); if (!b || !S.cur) return; const k = b.dataset.tc;
+    if (k === 'trend') trendPanel(S.api, { insert: (w) => { insertAtCursor($('#tQ'), w, true); track.picked(); S.api.bump('word', w); }, sendSticker: (sid) => sendFromThread({ sticker: sid }) });
+    if (k === 'prov') proverbPanel({ send: (p) => sendFromThread({ phrase: p }) });
+    if (k === 'nice') nicePanel({ text: $('#tQ').value.trim(), onSend: (c) => { sendFromThread({ card: c }); } });
+    if (k === 'bg') bgPanel(S.cur, (bg) => { $('#tMsgs').dataset.bg = bg; });
+  });
   $('#tAi').addEventListener('click', () => runAI($('#tQ'), $('#tAssist'), threadCtx()));
   $('#newGroup').addEventListener('click', groupModal);
   $('#tMsgs').addEventListener('click', (e) => {
     const inf = e.target.closest('[data-inf]');
     if (inf) { const p = st.byId[inf.dataset.inf]; const box = inf.closest('.mw'); const ex = box.querySelector('.minf'); if (ex) ex.remove(); else box.insertAdjacentHTML('beforeend', `<div class="minf"><b>${esc(p.en)}</b>${p.origin ? '<br>' + esc(p.origin) : '<br>' + esc(p.use)}</div>`); return; }
-    const o = e.target.closest('.m.o:not(.hid)');
+    const ma = e.target.closest('[data-ma]');
+    if (ma) {
+      const msg = S.msgs.find((x) => String(x.id) === ma.dataset.id); if (!msg) return;
+      const text = msg.kind === 'sticker' ? (STICKERS[msg.sticker_id]?.label || '') : msg.kind === 'phrase' ? (st.byId[msg.phrase_id]?.mn || msg.body) : msg.body;
+      if (ma.dataset.ma === 'gif') cardEditor(text, { st: msg.kind === 'sticker' || msg.kind === 'card' ? msg.sticker_id : (stickersForText(text)[0]?.id || 'mn-hello'), sticks: stickersForText(text).filter((x) => x.img).map((x) => x.id), onSend: (c) => sendFromThread({ card: c }) });
+      if (ma.dataset.ma === 'dl') downloadGif(msg.body, msg.sticker_id);
+      if (ma.dataset.ma === 'share') { track.share(); if (canShare) share(text); else copy(text); }
+      if (ma.dataset.ma === 'fwd') { track.share(); shareToChat(msg.kind === 'sticker' ? { sticker: msg.sticker_id } : msg.kind === 'card' ? { card: { text: msg.body, st: msg.sticker_id } } : { text }); }
+      return;
+    }
+    const o = e.target.closest('.m:not(.hid)');
     if (o && !e.target.closest('button')) {
       const ex = o.querySelector('.macts'); if (ex) { ex.remove(); return; }
-      o.querySelector('.mw').insertAdjacentHTML('beforeend', `<div class="macts"><button data-rep="${o.dataset.id}" data-u="${o.dataset.s}">Гомдол мэдэгдэх</button></div>`);
+      $$('#tMsgs .macts').forEach((x) => x.remove());
+      const msg = S.msgs.find((x) => String(x.id) === o.dataset.id); const isCard = msg?.kind === 'card';
+      o.querySelector('.mw').insertAdjacentHTML('beforeend', `<div class="macts">${isCard ? `<button data-ma="dl" data-id="${o.dataset.id}">GIF татах</button>` : `<button data-ma="gif" data-id="${o.dataset.id}">GIF болгох</button>`}<button data-ma="share" data-id="${o.dataset.id}">Хуваалцах</button><button data-ma="fwd" data-id="${o.dataset.id}">Найздаа</button>${o.classList.contains('o') ? `<button data-rep="${o.dataset.id}" data-u="${o.dataset.s}">Гомдол</button>` : ''}</div>`);
     }
     const r = e.target.closest('[data-rep]'); if (r) reportModal({ target_user: r.dataset.u, target_kind: 'message', target_id: r.dataset.rep });
   });
 }
-function drawTTray() { const t = trayHtml(S.pack); $('#tTrayTabs').innerHTML = t.tabs; $('#tTray').innerHTML = t.items; }
+// чатын самбар: стикер багцууд + эможи + үг
+function drawTTray() {
+  const t = trayHtml(S.pack);
+  const extra = [['emoji', 'Эможи'], ['words', 'Үг']].map(([id, n]) => `<button role="tab" data-pk="${id}" aria-selected="${S.pack === id}">${n}</button>`).join('');
+  $('#tTrayTabs').innerHTML = t.tabs + extra;
+  const tray = $('#tTray'); tray.dataset.k = S.pack === 'emoji' ? 'emoji' : S.pack === 'words' ? 'words' : 'st';
+  if (S.pack === 'emoji') tray.innerHTML = EMOJI.map((e) => `<button type="button" data-e="${e}" aria-label="${e}">${emojiImg(e, 'emj-t')}</button>`).join('');
+  else if (S.pack === 'words') tray.innerHTML = `<input id="wq" type="search" placeholder="Үг хайх: том, удаан, баярлах…" aria-label="Үг хайх" autocomplete="off"><div class="wlist" id="wlist">${wordPanel('')}</div>`;
+  else tray.innerHTML = t.items;
+}
+function insertAtCursor(input, text, word = false) {
+  const a = input.selectionStart ?? input.value.length, b = input.selectionEnd ?? a, v = input.value;
+  const pre = v.slice(0, a), post = v.slice(b);
+  const ins = word ? (pre && !/\s$/.test(pre) ? ' ' : '') + text + (post && !/^\s/.test(post) ? ' ' : '') : text;
+  input.value = pre + ins + post; const pos = (pre + ins).length; input.focus(); input.setSelectionRange?.(pos, pos); input.dispatchEvent(new Event('input'));
+}
 
 /* =================== НҮҮР: story + пост =================== */
 function phraseCard(p) { return p ? `<div class="p-phr"><b>${esc(p.mn)}</b><small>${esc(p.en)}</small></div>` : ''; }
@@ -280,8 +334,9 @@ function postHtml(p) {
   const mine = p.author_id === S.me.id, ph = st.byId[p.phrase_id], big = p.bg && BG[p.bg];
   return `<article class="post card" data-id="${p.id}" data-a="${p.author_id}">
 <header><span class="av-sm">${avatar(p.author?.avatar)}</span><div class="pi"><b>${esc(p.author?.display_name || '')}</b><small>@${esc(p.author?.username || '')} · ${timeAgo(p.created_at)}</small></div><button class="p-menu" aria-label="Цэс">⋯</button></header>
-${big ? `<div class="p-big" style="background:${BG[p.bg]}">${p.body ? `<p>${esc(p.body)}</p>` : ''}${ph ? `<b class="bp">${esc(ph.mn)}</b><small>${esc(ph.en)}</small>` : ''}${p.sticker_id ? stickerSvg(p.sticker_id, true) : ''}</div>`
-    : `${p.body ? `<p class="p-txt">${esc(p.body)}</p>` : ''}${phraseCard(ph)}${p.sticker_id ? `<div class="p-st">${stickerSvg(p.sticker_id, true)}</div>` : ''}`}
+${big ? `<div class="p-big" style="background:${BG[p.bg]}">${p.body ? `<p>${emojify(esc(p.body))}</p>` : ''}${ph ? `<b class="bp">${esc(ph.mn)}</b><small>${esc(ph.en)}</small>` : ''}${p.sticker_id ? stickerSvg(p.sticker_id, true) : ''}</div>`
+    : `${p.body ? `<p class="p-txt">${emojify(esc(p.body))}</p>` : ''}${phraseCard(ph)}${p.sticker_id ? `<div class="p-st">${stickerSvg(p.sticker_id, true)}</div>` : ''}`}
+${p.image && safeImg(p.image) ? `<div class="p-img"><img src="${esc(p.image)}" alt="" loading="lazy"></div>` : ''}
 <footer><button class="like" aria-pressed="${p.liked}" aria-label="Таалагдлаа">♥ <span>${p.likes || ''}</span></button>${ph ? `<button class="p-use" data-p="${ph.id}">Чатад ашиглах</button>` : ''}${p.sticker_id ? `<button class="p-use" data-s="${p.sticker_id}">Стикер илгээх</button>` : ''}</footer></article>`;
 }
 async function loadFeed() {
@@ -291,10 +346,9 @@ async function loadFeed() {
   S.posts.forEach((p) => remember([p.author])); S.stories.forEach((s) => remember([s.author]));
   drawStories(); drawPosts();
   const bad = [pr, sr].find((r) => r.status === 'rejected'); if (bad) { console.error(bad.reason); fail(bad.reason); }
-  S.api.trending().then((rows) => import('./library.js').then((L) => { L.drawTrending(rows, $('#trend')); L.drawTrending(rows); })).catch(() => {});
 }
 function drawPosts() {
-  $('#posts').innerHTML = S.posts.length ? S.posts.map(postHtml).join('') : `<div class="card empty-feed">${gerSvg('wink')}<p>Энд таны болон найзуудын пост харагдана. <a href="#me">Найз нэмээд</a> эхний постоо нийтлээрэй!</p></div>`;
+  $('#posts').innerHTML = S.posts.length ? S.posts.map(postHtml).join('') : `<div class="card empty-feed"><img src="/stickers/bm/wink.webp" alt="" width="120" height="120"><p>Энд таны болон найзуудын пост харагдана. <a href="#me">Найз нэмээд</a> эхний постоо нийтлээрэй!</p></div>`;
 }
 function storyGroups() {
   const g = new Map(); S.stories.forEach((s) => { if (!g.has(s.author_id)) g.set(s.author_id, []); g.get(s.author_id).push(s); });
@@ -307,7 +361,7 @@ function drawStories() {
 }
 function storyBody(s) {
   const ph = st.byId[s.phrase_id];
-  return `<div class="sv-c" style="background:${BG[s.bg] || BG.deep}">${s.body ? `<p>${esc(s.body)}</p>` : ''}${ph ? `<b>${esc(ph.mn)}</b><small>${esc(ph.en)}</small>` : ''}${s.sticker_id ? stickerSvg(s.sticker_id, true) : ''}</div>`;
+  return `<div class="sv-c${s.image && safeImg(s.image) ? ' has-img' : ''}" style="background:${BG[s.bg] || BG.deep}${s.image && safeImg(s.image) ? `;background-image:url('${esc(s.image)}')` : ''}">${s.body ? `<p>${emojify(esc(s.body))}</p>` : ''}${ph ? `<b>${esc(ph.mn)}</b><small>${esc(ph.en)}</small>` : ''}${s.sticker_id ? stickerSvg(s.sticker_id, true) : ''}</div>`;
 }
 function viewStories(authorId) {
   const gs = storyGroups(); let gi = gs.findIndex(([a]) => a === authorId), si = 0, timer = null;
@@ -332,47 +386,50 @@ ${storyBody(s)}<button class="sv-prev" aria-label="Өмнөх"></button><button 
   render();
 }
 function storyComposer() {
-  const d = { body: '', phrase: null, sticker: null, bg: 'teal' };
+  const d = { body: '', phrase: null, sticker: null, bg: 'teal', image: null };
   const m = openModal(`<div class="m-h"><b>Story нэмэх</b><button class="x" data-close aria-label="Хаах">✕</button></div>
 <div class="sc-prev"></div><div class="bgs">${Object.keys(BG).map((k) => `<button type="button" data-bg="${k}" style="background:${BG[k]}" aria-label="${k}"></button>`).join('')}</div>
 <textarea maxlength="300" rows="2" placeholder="Юу хуваалцах вэ?"></textarea><div class="assist"></div>
-<div class="row"><button type="button" class="pill" data-ph>+ Ерөөл</button><button type="button" class="pill" data-st>+ Стикер</button><span class="sp"></span><button class="pill hot" data-go>Нийтлэх</button></div>`, { cls: 'wide' });
+<div class="row"><button type="button" class="pill" data-st>+ Стикер</button><button type="button" class="pill" data-im>📷 Зураг</button><span class="sp"></span><button class="pill hot" data-go>Нийтлэх</button></div>`, { cls: 'wide' });
   const ta = m.querySelector('textarea');
-  const draw = () => { m.querySelector('.sc-prev').innerHTML = storyBody({ body: ta.value, phrase_id: d.phrase?.id, sticker_id: d.sticker, bg: d.bg }); $$('.bgs button', m).forEach((b) => b.classList.toggle('on', b.dataset.bg === d.bg)); };
+  const draw = () => { m.querySelector('.sc-prev').innerHTML = storyBody({ body: ta.value, phrase_id: d.phrase?.id, sticker_id: d.sticker, bg: d.bg, image: d.image }); $$('.bgs button', m).forEach((b) => b.classList.toggle('on', b.dataset.bg === d.bg)); };
   assist(ta, m.querySelector('.assist'), { onPhrase: (x) => { if (x.phrase) d.phrase = x.phrase; if (x.sticker) d.sticker = x.sticker; draw(); } });
   ta.addEventListener('input', draw); draw();
   m.addEventListener('click', async (e) => {
     const bg = e.target.closest('[data-bg]'); if (bg) { d.bg = bg.dataset.bg; draw(); }
     if (e.target.closest('[data-ph]')) { const p = await pickPhrase(); if (p) { d.phrase = p; draw(); } }
     if (e.target.closest('[data-st]')) { const s = await pickSticker(); if (s) { d.sticker = s; draw(); } }
+    if (e.target.closest('[data-im]')) { const f = await pickFile(); if (f) { try { toast('Зураг хуулж байна…'); d.image = await S.api.uploadImage(await shrink(f, 1080), 'story'); draw(); } catch (x) { fail(x); } } }
     if (e.target.closest('[data-go]')) {
-      if (!ta.value.trim() && !d.phrase && !d.sticker) return toast('Текст, ерөөл эсвэл стикер нэмнэ үү');
-      try { await S.api.createStory({ body: ta.value.trim(), phrase_id: d.phrase?.id, sticker_id: d.sticker, bg: d.bg }); closeModal(); toast('Story нийтлэгдлээ (24 цаг харагдана)'); loadFeed(); } catch (x) { fail(x); }
+      if (!ta.value.trim() && !d.phrase && !d.sticker && !d.image) return toast('Текст, зураг эсвэл стикер нэмнэ үү');
+      try { await S.api.createStory({ body: ta.value.trim(), phrase_id: d.phrase?.id, sticker_id: d.sticker, bg: d.bg, image: d.image }); closeModal(); toast('Story нийтлэгдлээ (24 цаг харагдана)'); loadFeed(); } catch (x) { fail(x); }
     }
   });
 }
 function drawPostAttach() {
   const d = S.draft, ph = d.phrase;
   $('#postAttach').innerHTML = (ph ? `<span class="chip">${esc(ph.mn)}<button type="button" data-x="phrase" aria-label="Хасах">✕</button></span>` : '') +
-    (d.sticker ? `<span class="chip st">${stickerSvg(d.sticker, false)}<button type="button" data-x="sticker" aria-label="Хасах">✕</button></span>` : '');
+    (d.sticker ? `<span class="chip st">${stickerSvg(d.sticker, false)}<button type="button" data-x="sticker" aria-label="Хасах">✕</button></span>` : '') +
+    (d.image ? `<span class="chip st img"><img src="${esc(d.image)}" alt=""><button type="button" data-x="image" aria-label="Хасах">✕</button></span>` : '');
   const b = $('#postBg i'); b.style.background = d.bg ? BG[d.bg] : 'transparent'; $('#postBg').classList.toggle('none', !d.bg);
 }
 function initFeed() {
   const ta = $('#postText');
   assist(ta, $('#postAssist'), { onPhrase: (x) => { if (x.phrase) S.draft.phrase = x.phrase; if (x.sticker) S.draft.sticker = x.sticker; drawPostAttach(); } });
   $('#postAi').addEventListener('click', () => runAI(ta, $('#postAssist')));
-  $('#postPhrase').addEventListener('click', async () => { const p = await pickPhrase(); if (p) { S.draft.phrase = p; drawPostAttach(); } });
   $('#postSticker').addEventListener('click', async () => { const s = await pickSticker(); if (s) { S.draft.sticker = s; drawPostAttach(); } });
+  $('#postImg').addEventListener('click', async () => { const f = await pickFile(); if (!f) return; try { toast('Зураг хуулж байна…'); S.draft.image = await S.api.uploadImage(await shrink(f, 1280), 'post'); drawPostAttach(); } catch (x) { fail(x); } });
+  $('#niceHome').addEventListener('click', () => nicePanel({ onSend: (c) => shareToChat({ card: c }) }));
   $('#postBg').addEventListener('click', () => { const i = BG_KEYS.indexOf(S.draft.bg); S.draft.bg = BG_KEYS[(i + 1) % BG_KEYS.length]; drawPostAttach(); });
   $('#postAttach').addEventListener('click', (e) => { const x = e.target.closest('[data-x]'); if (x) { S.draft[x.dataset.x] = null; drawPostAttach(); } });
   $('#postForm').addEventListener('submit', async (e) => {
     e.preventDefault(); const body = ta.value.trim(), d = S.draft;
-    if (!body && !d.phrase && !d.sticker) return toast('Юу нийтлэхээ бичнэ үү');
+    if (!body && !d.phrase && !d.sticker && !d.image) return toast('Юу нийтлэхээ бичнэ үү');
     $('#postBtn').disabled = true;
     try {
-      await S.api.createPost({ body, phrase_id: d.phrase?.id, sticker_id: d.sticker, bg: d.bg });
+      await S.api.createPost({ body, phrase_id: d.phrase?.id, sticker_id: d.sticker, bg: d.bg, image: d.image });
       if (d.phrase) S.api.bump('phrase', d.phrase.id); if (d.sticker) S.api.bump('sticker', d.sticker);
-      ta.value = ''; S.draft = { phrase: null, sticker: null, bg: null }; drawPostAttach(); $('#postAssist').innerHTML = ''; toast('Нийтлэгдлээ'); loadFeed();
+      ta.value = ''; S.draft = { phrase: null, sticker: null, bg: null, image: null }; drawPostAttach(); $('#postAssist').innerHTML = ''; toast('Нийтлэгдлээ'); loadFeed();
     } catch (x) { fail(x); } finally { $('#postBtn').disabled = false; }
   });
   $('#stories').addEventListener('click', (e) => { const b = e.target.closest('.sty'); if (!b) return; if (b.dataset.new) storyComposer(); else viewStories(b.dataset.a); });
@@ -414,12 +471,24 @@ function drawFriends() {
     : '<p class="empty">Одоогоор найз алга. Урилгын холбоосоо илгээх эсвэл хэрэглэгчийн нэрээр хайгаарай.</p>';
   $('#blockCard').hidden = !fd.blocked.length;
   $('#blocked').innerHTML = fd.blocked.map((b) => userRow(b, `<button class="pill" data-unb="${b.id}">Тайлах</button>`)).join('');
+  drawRel();
+}
+const LIKES = ['Морь', 'Бөх', 'Дуу хөгжим', 'Түүх', 'Хоол', 'Аялал', 'Ном', 'Спорт', 'Байгаль', 'Урлаг', 'Технологи', 'Хэл сурах'];
+function drawLikes() {
+  const on = settings.get().likes || [];
+  $('#meLikes').innerHTML = LIKES.map((l) => `<button type="button" class="cat" data-like="${l}" aria-pressed="${on.includes(l)}">${l}</button>`).join('');
+}
+function drawRel() {
+  const r = settings.get().rel || {};
+  $('#meRel').innerHTML = S.fd.friends.length ? S.fd.friends.map((f) => `<div class="urow"><span class="av-sm">${avatar(f.avatar)}</span><span class="ui"><b>${esc(f.display_name)}</b><small>@${esc(f.username)}</small></span>
+<select class="rel-sel" data-rel="${f.id}" aria-label="${esc(f.display_name)} — хэн бэ"><option value="">—</option>${REL.map((x) => `<option ${r[f.id] === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>`).join('') : '<p class="empty">Найз нэмсний дараа энд харилцааг тэмдэглэнэ.</p>';
 }
 function drawMe() {
   const me = S.me; if (!me) return;
   $('#meAv').innerHTML = avatar(me.avatar); $('#h-me').textContent = me.display_name || me.username; $('#meUn').textContent = '@' + me.username;
   $('#meBio').textContent = me.bio || ''; $('#postAv').innerHTML = avatar(me.avatar);
   $('#meCode').textContent = me.invite_code; $('#shareLink').hidden = !canShare;
+  drawLikes();
   const f = $('#editForm'); f.display_name.value = me.display_name; f.username.value = me.username; f.bio.value = me.bio || '';
 }
 async function drawTops() {
@@ -437,9 +506,14 @@ async function drawTops() {
     (topP.length ? `<h3>Ерөөл, хэллэг</h3><ol class="rank">${topP.map((u, i) => `<li>${rank(i)}<span>${esc(st.byId[u.item_id].mn)}</span><b>${u.uses}×</b></li>`).join('')}</ol>` : '') +
     (topW.length ? `<h3>Үгс</h3><div class="wcloud">${topW.map(([w, n], i) => `<span style="--s:${1 + (topW[0][1] ? n / topW[0][1] : 0) * .5}">${rank(i)}${esc(w)} <b>${n}</b></span>`).join('')}</div>` : '') +
     (topS.length ? `<h3>Стикер</h3><div class="srank">${topS.map((u) => `<span title="${esc(STICKERS[u.item_id].label)}">${stickerSvg(u.item_id, false)}<b>${u.uses}×</b></span>`).join('')}</div>` : '');
-  import('./library.js').then((L) => L.refreshLib());
 }
 function initMe() {
+  $('#statCopy').addEventListener('click', copyStats);
+  $('#meLikes').addEventListener('click', (e) => { const b = e.target.closest('[data-like]'); if (!b) return; const l = settings.get().likes || [], v = b.dataset.like; settings.set({ likes: l.includes(v) ? l.filter((x) => x !== v) : [...l, v] }); drawLikes(); });
+  $('#meRel').addEventListener('change', (e) => { const sel = e.target.closest('[data-rel]'); if (!sel) return; const r = { ...(settings.get().rel || {}) }; if (sel.value) r[sel.dataset.rel] = sel.value; else delete r[sel.dataset.rel]; settings.set({ rel: r }); toast('Хадгаллаа'); });
+  const setAv = async (val) => { try { S.me = await S.api.updateProfile({ avatar: val }); drawMe(); toast('Аватар солигдлоо'); } catch (x) { fail(x); } };
+  $('#avPhoto').addEventListener('click', async () => { const f = await pickFile(); if (!f) return; try { toast('Зураг хуулж байна…'); const url = await S.api.uploadImage(await shrink(f, 400), 'avatar'); await setAv('img:' + url); } catch (x) { fail(x); } });
+  $('#avSticker').addEventListener('click', async () => { const s = await pickSticker('Аватар сонгох'); if (s) setAv(s); });
   $('#meEdit').addEventListener('click', () => { $('#editForm').hidden = false; $('#editForm').display_name.focus(); });
   $('#editCancel').addEventListener('click', () => { $('#editForm').hidden = true; });
   $('#editForm').addEventListener('submit', async (e) => {
@@ -503,20 +577,20 @@ function onMessage(m) {
   refreshConvsSoon();
 }
 // хэллэг/стикерийг аль нэг чат руу илгээх
-export async function shareToChat({ phrase, sticker }) {
-  if (!S.me) { S.go('bot'); const B = await import('./bot.js'); setTimeout(() => (phrase ? B.botSendPhrase(phrase) : B.botSendSticker(sticker)), 50); return; }
+export async function shareToChat({ phrase, sticker, text, card }) {
+  if (!S.me) { toast('Найздаа илгээхийн тулд нэвтэрнэ үү'); S.go('feed'); return; }
   if (!S.convs.length) await loadConvs();
-  const m = openModal(`<div class="m-h"><b>Хаашаа илгээх вэ?</b><button class="x" data-close aria-label="Хаах">✕</button></div>
-<div class="m-prev">${phrase ? `<b>${esc(phrase.mn)}</b>` : stickerSvg(sticker, false)}</div>
-<div class="ulist"><button class="urow pick" data-bot="1"><span class="av-sm">${gerSvg('happy')}</span><span class="ui"><b>Бөмбөгөр туслах</b><small>Туршиж үзэх</small></span></button>
-${S.convs.map((c) => `<button class="urow pick" data-c="${c.id}"><span class="av-sm">${convAv(c)}</span><span class="ui"><b>${esc(convTitle(c))}</b><small>${c.is_group ? c.members.length + ' гишүүн' : 'Чат'}</small></span></button>`).join('')}
-${S.fd.friends.filter((f) => !S.convs.some((c) => !c.is_group && c.members.some((x) => x.id === f.id))).map((f) => `<button class="urow pick" data-f="${f.id}"><span class="av-sm">${avatar(f.avatar)}</span><span class="ui"><b>${esc(f.display_name)}</b><small>Шинэ чат</small></span></button>`).join('')}</div>`, { cls: 'wide' });
+  const others = S.fd.friends.filter((f) => !S.convs.some((c) => !c.is_group && c.members.some((x) => x.id === f.id)));
+  const m = openModal(`<div class="m-h"><b>Хэнд илгээх вэ?</b><button class="x" data-close aria-label="Хаах">✕</button></div>
+<div class="m-prev">${phrase ? `<b>${esc(phrase.mn)}</b>` : card ? cardHtml(card.text, card.st) : text ? `<p class="pre">${esc(text)}</p>` : stickerSvg(sticker, false)}</div>
+<div class="ulist">${S.convs.map((c) => `<button class="urow pick" data-c="${c.id}"><span class="av-sm">${convAv(c)}</span><span class="ui"><b>${esc(convTitle(c))}</b><small>${c.is_group ? c.members.length + ' гишүүн' : 'Чат'}</small></span></button>`).join('')}
+${others.map((f) => `<button class="urow pick" data-f="${f.id}"><span class="av-sm">${avatar(f.avatar)}</span><span class="ui"><b>${esc(f.display_name)}</b><small>Шинэ чат</small></span></button>`).join('')}
+${!S.convs.length && !others.length ? '<p class="empty">Одоогоор найз алга. <a href="#me">Найз нэмээрэй.</a></p>' : ''}</div>`, { cls: 'wide' });
   m.addEventListener('click', async (e) => {
     const b = e.target.closest('.pick'); if (!b) return; closeModal();
-    if (b.dataset.bot) { S.go('bot'); const B = await import('./bot.js'); return setTimeout(() => (phrase ? B.botSendPhrase(phrase) : B.botSendSticker(sticker)), 50); }
     let id = b.dataset.c; if (b.dataset.f) { try { id = await S.api.dm(b.dataset.f); } catch (x) { return fail(x); } }
     S.go('chat/' + id); await openConv(id);
-    sendIn(id, phrase ? { kind: 'phrase', phrase_id: phrase.id, body: phrase.mn } : { kind: 'sticker', sticker_id: sticker });
+    sendIn(id, phrase ? { kind: 'phrase', phrase_id: phrase.id, body: phrase.mn } : card ? { kind: 'card', body: card.text, sticker_id: card.st } : text ? { kind: 'text', body: text } : { kind: 'sticker', sticker_id: sticker });
   });
 }
 // демо горимд найз-ботууд хариулах
@@ -541,16 +615,17 @@ export const social = {
     settings.fromProfile(S.me, async (v) => { try { await S.api.updateProfile({ settings: v }); $('#setSync').textContent = '✓ Таны бүртгэлд хадгалагдсан — өөр төхөөрөмжөөс нэвтэрсэн ч ижил харагдана.'; } catch (e) { $('#setSync').textContent = 'Хадгалж чадсангүй: ' + S.errText(e); } });
     $('#setSync').textContent = 'Тохиргоо таны бүртгэлд хадгалагдана.';
     S.unsub?.(); S.unsub = S.api.subscribe({ onMessage, onSocial: () => { loadFriends(); refreshConvsSoon(); } });
+    await metricsLogin(S.me.id); drawStats($('#meStats')); drawSaved(); refreshWod();
     await Promise.all([loadFriends(), loadConvs()]); drawTops();
     const inv = sessionStorage.getItem('mm-invite'); if (inv) { sessionStorage.removeItem('mm-invite'); await acceptInvite(inv); }
     return true;
   },
-  logout() { settings.detach(); setAuthMode('in'); S.unsub?.(); S.unsub = null; S.me = null; S.convs = []; S.cur = null; S.fd = { friends: [], incoming: [], outgoing: [], blocked: [] }; badges(); },
+  logout() { metricsLogout(); settings.detach(); setAuthMode('in'); S.unsub?.(); S.unsub = null; S.me = null; S.convs = []; S.cur = null; S.fd = { friends: [], incoming: [], outgoing: [], blocked: [] }; badges(); },
   async show(view, arg) {
     if (!S.me) return;
     if (view === 'feed') loadFeed();
     if (view === 'chat') { if (!arg) loadConvs(); await openConv(arg || null); }
-    if (view === 'me') { drawMe(); loadFriends(); drawTops(); }
+    if (view === 'me') { drawMe(); loadFriends(); drawTops(); drawStats($('#meStats')); drawSaved(); }
   },
   acceptInvite,
 };

@@ -1,6 +1,7 @@
 // Нийтлэг: өгөгдөл, туслах функц, санал болгох хөдөлгүүр, цонх
 import { STICKERS, PACKS, stickerSvg } from './stickers.js';
 import { norm, skel, makeMatcher } from './text.js';
+import { safeImg } from './media.js';
 export { STICKERS, PACKS, stickerSvg, norm };
 
 export const $ = (s, r = document) => r.querySelector(s);
@@ -15,7 +16,7 @@ export const SEASON_VERB = { spring: 'хаваржиж', summer: 'зусаж', a
 
 export const st = {
   P: [], byId: {}, cats: [], catLabel: {}, src: {}, intents: [], fallback: null, chars: [], match: null, syn: [],
-  fav: new Set(), use: { phrase: {}, sticker: {}, word: {} },
+  fav: new Set(), use: { phrase: {}, sticker: {}, word: {} }, words: { rare: [], idioms: [] }, wkeys: [],
 };
 
 /* ---------- туслах ---------- */
@@ -34,14 +35,17 @@ export function timeAgo(iso) {
   const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()}`;
 }
 export const clock = (iso) => { const d = new Date(iso); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
-export const avatar = (id) => stickerSvg(STICKERS[id] ? id : 'bm-happy', false);
+// анхны (bm-happy) эсвэл танихгүй аватарыг Бяцхан Монголын нүүрээр харуулна
+export const MASCOT = '/stickers/bm/mascot.webp';
+export const avatar = (id) => (typeof id === 'string' && id.startsWith('img:') && safeImg(id.slice(4))) ? `<img class="stimg av-img photo" src="${esc(id.slice(4))}" alt="" loading="lazy">` : (!id || id === 'bm-happy' || !STICKERS[id]) ? `<img class="stimg av-img" src="${MASCOT}" alt="" loading="lazy">` : stickerSvg(id, false);
+export const VISIBLE_PACKS = PACKS.filter((p) => !p.hidden);
 export const BG = { teal: '#1f7f73', orange: '#d9582c', gold: '#c9921f', purple: '#6a3f95', blue: '#2b5fa8', deep: '#0f2a2e' };
 export const BG_KEYS = [null, ...Object.keys(BG)];
 
 /* ---------- өгөгдөл ачаалах ---------- */
 export async function loadData() {
   const get = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); });
-  const [pd, idt, cd, sy] = await Promise.all([get('/data/phrases.json'), get('/data/intents.json'), get('/data/characters.json'), get('/data/synonyms.json')]);
+  const [pd, idt, cd, sy, wd] = await Promise.all([get('/data/phrases.json'), get('/data/intents.json'), get('/data/characters.json'), get('/data/synonyms.json'), get('/data/words.json')]);
   st.P = pd.phrases;
   st.cats = pd.categories; pd.categories.forEach((c) => { st.catLabel[c.id] = c.label; }); st.src = pd.sources;
   st.P.forEach((p) => { st.byId[p.id] = p; p._n = norm(p.mn); p._h = norm([p.mn, p.en, p.use, p.reply, st.catLabel[p.cat]].join(' ')); });
@@ -52,6 +56,12 @@ export async function loadData() {
     alt: g.alt.map((a) => (typeof a === 'string' ? { t: a } : a)),
     keys: g.w.map((w) => { const whole = w.startsWith('='); const raw = whole ? w.slice(1) : w; const n = norm(raw); return { whole, n, words: n.split(' ').length }; }),
   }));
+  st.words = wd;
+  // ховор үг, хэлц үгийн түлхүүр үгийн индекс
+  const mk = (raw) => { const n = norm(raw); return { n, words: n.split(' ').length }; };
+  wd.rare.forEach((r, i) => { r.i = i; r._n = norm(r.w + ' ' + r.g); r.keys.forEach((k) => st.wkeys.push({ ...mk(k), type: 'rare', item: r })); });
+  wd.idioms.forEach((r) => { r._n = norm(r.t + ' ' + r.m); r.keys.forEach((k) => st.wkeys.push({ ...mk(k), type: 'idiom', item: r })); });
+  Object.values(STICKERS).forEach((s) => { if (s.kw) s._kw = s.kw.map(norm); });
   try { st.fav = new Set(JSON.parse(localStorage.getItem('mm-fav-v2') || '[]')); } catch {}
 }
 export function saveFav() { try { localStorage.setItem('mm-fav-v2', JSON.stringify([...st.fav])); } catch {} }
@@ -77,7 +87,24 @@ export function replyHint(text) {
   for (const p of st.P) if (p.reply && p._n.length >= 5 && n.includes(p._n) && (!best || p._n.length > best._n.length)) best = p;
   return best;
 }
-export const stickersFor = (id) => byUse(Object.values(STICKERS).filter((s) => s.intents.includes(id)), 'sticker');
+const visibleSt = () => Object.values(STICKERS).filter((s) => !PACKS.find((p) => p.id === s.pack)?.hidden);
+export const stickersFor = (id) => { const l = byUse(visibleSt().filter((s) => s.intents.includes(id)), 'sticker'); return [...l.filter((s) => s.img), ...l.filter((s) => !s.img)]; };
+// бичиж буй текстэд тохирох Бяцхан Монгол стикер (түлхүүр үгээр, эс бөгөөс утгаар)
+export function stickersForText(text) {
+  const n = norm(text); if (n.length < 2) return [];
+  const words = n.split(' ');
+  const hit = Object.values(STICKERS).filter((s) => s._kw?.some((k) => k && (k.includes(' ') ? n.includes(k) : words.some((w) => w === k || (k.length >= 4 && w.startsWith(k.slice(0, Math.max(4, k.length - 2))))))));
+  const it = st.match(text);
+  const more = it ? stickersFor(it.id).filter((s) => s.img && !hit.includes(s)) : [];
+  return byUse([...hit, ...more], 'sticker').slice(0, 6);
+}
+
+// Өнөөдрийн үг: өдөр бүр өөр, бүх хэрэглэгчид ижил (тогтмол холимог дараалал)
+export function wordOfDay(offset = 0) {
+  const R = st.words.rare; if (!R.length) return null;
+  const n = R.length, step = [7, 11, 13, 17, 19, 23].find((p) => n % p) || 1;
+  return R[(((dayNo + offset) * step) % n + n) % n];
+}
 
 // бичиж буй үгтэй ойролцоо утгатай үгс
 const WORD = /[\p{L}\p{N}_']+/gu;
@@ -85,6 +112,40 @@ function wordMatch(key, t) {
   if (key.whole || key.n.length < 4) return t === key.n;
   const pre = key.n.slice(0, Math.max(4, key.n.length - 2));
   return t === key.n || t.startsWith(pre);
+}
+// бичиж буй үгэнд: ойролцоо үг + ховор үг + хэлц үг (нэг жагсаалтаар)
+export function wordAltsFor(text) {
+  const raw = String(text || ''); if (!raw.trim()) return null;
+  const words = [...raw.matchAll(WORD)]; if (!words.length) return null;
+  const syn = synonymsFor(raw);
+  for (let back = 0; back < Math.min(3, words.length); back++) {
+    const end = words.length - 1 - back; let found = null;
+    for (const key of st.wkeys) {
+      if (end - key.words + 1 < 0) continue;
+      const span = words.slice(end - key.words + 1, end + 1);
+      const typed = norm(span.map((w) => w[0]).join(' '));
+      if (typed.length < 2) continue;
+      const ok = key.words > 1 ? typed === key.n : wordMatch(key, typed);
+      if (!ok) continue;
+      const start = span[0].index, stop = span[span.length - 1].index + span[span.length - 1][0].length;
+      if (!found) found = { start, end: stop, word: raw.slice(start, stop), items: [] };
+      if (found.start !== start) continue;
+      if (!found.items.some((x) => x.item === key.item)) found.items.push({ type: key.type, item: key.item });
+    }
+    if (found || (syn && syn.end >= words[end].index)) {
+      const items = [];
+      if (syn && (!found || syn.start === found.start)) syn.alts.forEach((a) => items.push({ type: syn.type, t: a.t, g: a.note || syn.note || '' }));
+      if (found) {
+        found.items.filter((x) => x.type === 'rare').forEach((x) => items.push({ type: 'rare', t: x.item.w, g: x.item.g, pos: x.item.pos, item: x.item }));
+        found.items.filter((x) => x.type === 'idiom').forEach((x) => items.push({ type: 'idiom', t: x.item.t, g: x.item.m, item: x.item }));
+      }
+      const base = found || syn;
+      const typedN = norm(raw.slice(base.start, base.end));
+      const uniq = items.filter((x, i) => norm(x.t) !== typedN && items.findIndex((y) => y.t === x.t) === i);
+      if (uniq.length) return { start: base.start, end: base.end, word: raw.slice(base.start, base.end), items: uniq.slice(0, 10) };
+    }
+  }
+  return null;
 }
 export function synonymsFor(text) {
   const raw = String(text || ''); if (!raw.trim()) return null;
@@ -112,7 +173,8 @@ export function synonymsFor(text) {
 const layer = (n) => (n === 2 ? [$('#modal2'), $('#mdl2')] : [$('#modal'), $('#mdl')]);
 export function openModal(html, { cls = '', onClose, layer: n = 1 } = {}) {
   const [d, box] = layer(n); box.className = 'mdl ' + cls; box.innerHTML = html;
-  d.onclose = () => { box.innerHTML = ''; onClose?.(); };
+  // өмнөх цонхны хаагдах үйл явдал шинэ цонхыг арилгахаас сэргийлнэ
+  d.onclose = () => { if (d.open) return; box.innerHTML = ''; onClose?.(); };
   if (!d.open) d.showModal();
   return box;
 }
@@ -143,7 +205,7 @@ export function pickSticker(title = 'Стикер сонгох') {
   return new Promise((resolve) => {
     let picked = null;
     const m = openModal(`<div class="m-h"><b>${esc(title)}</b><button class="x" data-close aria-label="Хаах">✕</button></div>` +
-      PACKS.map((pk) => `<h3 class="m-pk">${esc(pk.name)}</h3><div class="m-st">${Object.values(STICKERS).filter((s) => s.pack === pk.id).map((s) => `<button data-s="${s.id}" title="${esc(s.label)}" aria-label="${esc(s.label)}">${stickerSvg(s.id, false)}</button>`).join('')}</div>`).join(''),
+      VISIBLE_PACKS.map((pk) => `<h3 class="m-pk">${esc(pk.name)}</h3><div class="m-st">${Object.values(STICKERS).filter((s) => s.pack === pk.id).map((s) => `<button data-s="${s.id}" title="${esc(s.label)}" aria-label="${esc(s.label)}">${stickerSvg(s.id, false)}</button>`).join('')}</div>`).join(''),
     { cls: 'wide', layer: 2, onClose: () => resolve(picked) });
     m.addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (b) { picked = b.dataset.s; closeModal(2); } });
   });
@@ -159,7 +221,7 @@ export function confirmBox(text, yes = 'Тийм', danger = false) {
 // стикерийн тавиур (чатад)
 export function trayHtml(pack) {
   return {
-    tabs: PACKS.map((p) => `<button role="tab" data-pk="${p.id}" aria-selected="${p.id === pack}">${esc(p.name)}</button>`).join(''),
+    tabs: VISIBLE_PACKS.map((p) => `<button role="tab" data-pk="${p.id}" aria-selected="${p.id === pack}">${esc(p.name)}</button>`).join(''),
     items: Object.values(STICKERS).filter((s) => s.pack === pack).map((s) => `<button data-s="${s.id}" title="${esc(s.label)}" aria-label="Стикер: ${esc(s.label)}">${stickerSvg(s.id, false)}</button>`).join(''),
   };
 }

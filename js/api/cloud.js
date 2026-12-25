@@ -22,6 +22,8 @@ const api = {
     return { needsConfirm: !data.session };
   },
   async signIn({ email, password }) { ok(await sb.auth.signInWithPassword({ email, password })); },
+  async resetPassword(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/' })); },
+  async updatePassword(password) { ok(await sb.auth.updateUser({ password })); },
   async signOut() { await sb.auth.signOut(); uid = null; },
 
   // ---- профайл ----
@@ -74,6 +76,13 @@ const api = {
   async send(conv, m) {
     return ok(await sb.from('messages').insert({ conversation_id: conv, sender_id: uid, kind: m.kind || 'text', body: m.body || '', phrase_id: m.phrase_id || null, sticker_id: m.sticker_id || null }).select('*').single());
   },
+  // зураг хуулах (Storage «media» сан, өөрийн хавтас)
+  async uploadImage(blob, kind = 'img') {
+    const ext = blob.type === 'image/jpeg' ? 'jpg' : blob.type === 'image/png' ? 'png' : 'webp';
+    const path = `${uid}/${kind}-${Date.now()}.${ext}`;
+    ok(await sb.storage.from('media').upload(path, blob, { contentType: blob.type, upsert: false }));
+    return sb.storage.from('media').getPublicUrl(path).data.publicUrl;
+  },
   async myTexts() { return ok(await sb.from('messages').select('body').eq('sender_id', uid).eq('kind', 'text').order('created_at', { ascending: false }).limit(300)); },
   subscribe({ onMessage, onSocial }) {
     const ch = sb.channel('mm-live')
@@ -89,14 +98,14 @@ const api = {
     const rows = ok(await sb.from('posts').select(`*, author:profiles!posts_author_id_fkey(${PCOLS}), post_likes(user_id)`).order('created_at', { ascending: false }).limit(60));
     return rows.map((r) => ({ ...r, likes: r.post_likes.length, liked: r.post_likes.some((l) => l.user_id === uid) }));
   },
-  async createPost(p) { ok(await sb.from('posts').insert({ author_id: uid, body: p.body || '', phrase_id: p.phrase_id || null, sticker_id: p.sticker_id || null, bg: p.bg || null })); },
+  async createPost(p) { ok(await sb.from('posts').insert({ author_id: uid, body: p.body || '', phrase_id: p.phrase_id || null, sticker_id: p.sticker_id || null, bg: p.bg || null, image: p.image || null })); },
   async deletePost(id) { ok(await sb.from('posts').delete().eq('id', id)); },
   async like(id, on) {
     if (on) ok(await sb.from('post_likes').insert({ post_id: id, user_id: uid }));
     else ok(await sb.from('post_likes').delete().eq('post_id', id).eq('user_id', uid));
   },
   async stories() { return ok(await sb.from('stories').select(`*, author:profiles!stories_author_id_fkey(${PCOLS})`).gt('expires_at', new Date().toISOString()).order('created_at')); },
-  async createStory(s) { ok(await sb.from('stories').insert({ author_id: uid, body: s.body || '', phrase_id: s.phrase_id || null, sticker_id: s.sticker_id || null, bg: s.bg || null })); },
+  async createStory(s) { ok(await sb.from('stories').insert({ author_id: uid, body: s.body || '', phrase_id: s.phrase_id || null, sticker_id: s.sticker_id || null, bg: s.bg || null, image: s.image || null })); },
   async deleteStory(id) { ok(await sb.from('stories').delete().eq('id', id)); },
 
   // ---- хэрэглээ ----
@@ -111,6 +120,10 @@ const api = {
   },
   // ---- санал хүсэлт ----
   async submitFeedback(f) { ok(await sb.rpc('submit_feedback', { k: f.kind, msg: f.message, contact: f.contact || null, pg: f.page || null })); },
+  // ---- туршилтын үзүүлэлт ----
+  async myMetrics() { if (!uid) return null; const r = ok(await sb.from('metrics').select('data').eq('user_id', uid).maybeSingle()); return r?.data || null; },
+  async saveMetrics(data) { if (!uid) return; ok(await sb.from('metrics').upsert({ user_id: uid, data, updated_at: new Date().toISOString() })); },
+  async allMetrics() { return ok(await sb.rpc('metrics_all')) || []; },
   async isAdmin() { if (!uid) return false; const { data, error } = await sb.rpc('is_admin'); return !error && !!data; },
   async listFeedback() { return ok(await sb.from('feedback').select(`*, author:profiles!feedback_user_id_fkey(${PCOLS})`).order('created_at', { ascending: false }).limit(300)); },
   async setFeedbackStatus(id, status) { ok(await sb.from('feedback').update({ status }).eq('id', id)); },

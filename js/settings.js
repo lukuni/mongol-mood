@@ -1,6 +1,7 @@
 // Хэрэглэгчийн тохиргоо: өнгөний загвар, өдөр/шөнийн горим, текстийн хэмжээ
 // localStorage-д шууд хадгалж, нэвтэрсэн бол профайл дээр (бүх төхөөрөмжид) хадгална.
 export const THEMES = [
+  { id: 'tenger', name: 'Мөнх тэнгэр', c: ['#2b5fa8', '#e7b23f', '#0b224a'] },
   { id: 'tal', name: 'Тал нутаг', c: ['#2fa596', '#e0a93c', '#0f2a2e'] },
   { id: 'khuvsgul', name: 'Хөвсгөл', c: ['#2f7fc1', '#e0a93c', '#0e2340'] },
   { id: 'gobi', name: 'Говь', c: ['#b8692d', '#d9a441', '#3a2616'] },
@@ -13,7 +14,7 @@ export const MODES = [
   { id: 'light', name: 'Өдөр', hint: 'Үргэлж цайвар' },
   { id: 'dark', name: 'Шөнө', hint: 'Үргэлж бараан' },
 ];
-const DEF = { theme: 'tal', mode: 'sun', fs: 1, ai: false };
+const DEF = { theme: 'tenger', mode: 'sun', fs: 1, ai: false, lang: 'mn', likes: [], rel: {}, chatbg: {} };
 const KEY = 'mm-settings';
 let cur = { ...DEF }, saver = null, saveT = null, tick = null;
 
@@ -42,7 +43,16 @@ const clean = (s) => ({
   mode: MODES.some((m) => m.id === s?.mode) ? s.mode : DEF.mode,
   fs: Math.min(1.35, Math.max(0.85, Number(s?.fs) || 1)),
   ai: !!s?.ai,
+  lang: s?.lang === 'en' ? 'en' : 'mn',
+  likes: Array.isArray(s?.likes) ? s.likes.filter((x) => typeof x === 'string').map((x) => x.slice(0, 24)).slice(0, 20) : [],
+  rel: obj(s?.rel, 300, 16),
+  chatbg: obj(s?.chatbg, 200, 10),
 });
+// {түлхүүр: богино текст} — хэт томрохоос сэргийлнэ
+function obj(o, max, len) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return {};
+  return Object.fromEntries(Object.entries(o).filter(([k, v]) => k.length <= 40 && typeof v === 'string' && v).slice(0, max).map(([k, v]) => [k, v.slice(0, len)]));
+}
 export function apply(s = cur) {
   const root = document.documentElement, sc = scheme(s);
   root.dataset.theme = s.theme; root.dataset.scheme = sc; root.style.setProperty('--fs', s.fs);
@@ -98,7 +108,7 @@ export function mountUI(box) {
   box.addEventListener('click', (e) => {
     const t = e.target.closest('[data-theme]'), m = e.target.closest('[data-mode]');
     if (t) set({ theme: t.dataset.theme }); if (m) set({ mode: m.dataset.mode });
-    if (e.target.closest('[data-reset]')) set({ ...DEF, ai: get().ai });
+    if (e.target.closest('[data-reset]')) { const g = get(); set({ ...DEF, ai: g.ai, lang: g.lang, likes: g.likes, rel: g.rel, chatbg: g.chatbg }); }
   });
   box.querySelector('input[type=range]').addEventListener('input', (e) => set({ fs: e.target.value / 100 }));
   box.querySelector('[data-ai]').addEventListener('change', (e) => set({ ai: e.target.checked }));

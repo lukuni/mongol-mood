@@ -347,14 +347,51 @@ ${eyes(100, 114, 16, 'wink', .95)}${blush(100, 128, 26)}${mouth(100, 130, 'grin'
   who: 'Хотулун гүнж', story: 'Хайду хааны охин. Өөрийг нь барилдаж ялсан хүнтэй л гэрлэнэ гэж болзоод, олон эрийг ялсан тухай Марко Поло тэмдэглэн үлдээжээ.'
 });
 
+
+// ---- Бяцхан Монгол: зурагт стикер (stickers/bm/*.webp) ----
+// [id, файл, дээрх бичиг/нэр, intents, бичих үед таних түлхүүр үгс]
+const BAGA = [
+  ['mn-hello', 'hello', 'Сайхан байна уу!', ['greet', 'morning'], ['сайн байна уу', 'сайхан байна уу', 'сайн уу', 'мэнд', 'sain uu', 'snu']],
+  ['mn-cheer', 'cheer', 'Сайн байна!', ['greet', 'congrats'], ['сайн байна', 'сайн', 'гайгүй']],
+  ['mn-cat', 'cat', 'Амар байна уу?', ['greet', 'tsagaan'], ['амар байна уу', 'амар', 'амарч']],
+  ['mn-thanks', 'thanks', 'Баярлалаа!', ['thanks'], ['баярлалаа', 'bayrlalaa', 'гоё', 'thanks']],
+  ['mn-lamb', 'lamb', 'Баярлалаа!', ['thanks', 'love'], ['баярлалаа', 'хурга']],
+  ['mn-camel2', 'camel2', 'Баярлалаа!', ['thanks'], ['баярлалаа', 'тэмээ']],
+  ['mn-pray', 'pray', 'Гуйя, баярлалаа', ['thanks', 'sorry'], ['гуйя', 'гуйж', 'уучлаарай', 'хүлцэл']],
+  ['mn-heart', 'heart', 'Хайртай шүү', ['love', 'miss'], ['хайртай', 'хайр', 'санаж', 'love']],
+  ['mn-wink', 'wink', 'Хайртай', ['love', 'miss'], ['хайртай', 'чамд', 'хөөрхөн']],
+  ['mn-hug', 'hug', 'Тэвэрье', ['love', 'miss', 'lonely', 'sad'], ['тэвэр', 'тэврэ', 'ганцаар', 'гуниг', 'санаж']],
+  ['mn-horse', 'horse', 'Явъя!', ['travel', 'bye', 'naadam'], ['явъя', 'явах', 'яв', 'гаръя', 'морь']],
+  ['mn-camel', 'camel', 'Сайхан аялаарай!', ['travel', 'bye'], ['аялал', 'аялах', 'аян', 'зам', 'явж байна']],
+  ['mn-cool', 'cool', 'Go!', ['exam', 'newjob', 'congrats'], ['go', 'гоу', 'чадна', 'эхэлье']],
+  ['mn-warrior', 'warrior', 'Болно шүү!', ['exam', 'newjob', 'sad'], ['болно', 'чадна', 'зориг', 'тэмцээн', 'шалгалт']],
+  ['mn-grandpa', 'grandpa', 'Амжилт хүсье!', ['exam', 'newjob', 'congrats', 'birthday'], ['амжилт', 'шалгалт', 'тэмцээн', 'ажил']],
+  ['mn-grandma', 'grandma', 'Эрүүл энх байгаарай!', ['sick', 'cold', 'sneeze', 'birthday', 'tsagaan'], ['эрүүл', 'өвч', 'ханиад', 'эмнэлэг', 'төрсөн өдөр']],
+  ['mn-sheep', 'sheep', 'Хөөх!', ['congrats', 'newthing'], ['хөөх', 'гайхалтай', 'мундаг', 'wow', 'ёстой']],
+  ['mn-zugeer', 'zugeer', 'Зүгээр дээ', ['sorry', 'sad'], ['зүгээр', 'уучлаарай', 'гайгүй', 'zgr']],
+  ['mn-ger', 'ger', 'Гэртээ', ['home', 'back'], ['гэр', 'гэртээ', 'ирлээ', 'харьж']],
+  ['mn-buuz', 'buuz', 'Бууз', ['food', 'tsagaan'], ['бууз', 'хоол', 'өлсөж', 'идэх']],
+  ['mn-airag', 'airag', 'Айраг', ['naadam', 'food'], ['айраг', 'наадам', 'зун']],
+  ['mn-sleep', 'sleep', 'Унтлаа', ['sleep'], ['унт', 'нойр', 'сайхан амраарай', 'шөнө']],
+  ['mn-phone', 'phone', 'Бичиж байна…', ['none'], ['бичиж байна', 'утас', 'хүлээ']],
+  ['mn-evtei', 'evtei', 'Эвтэй бол хүчтэй', ['congrats', 'wedding'], ['эв', 'хамт', 'баг', 'нэгдье']],
+  ['mn-scroll', 'scroll', 'Монгол бичиг', ['newthing'], ['монгол бичиг', 'бичиг', 'сур']],
+  ['mn-cloud', 'cloud', 'Өлзий хээ', ['congrats', 'wedding'], ['өлзий', 'хээ', 'аз']],
+  ['mn-sign', 'sign', 'Mongol Mood', ['greet'], ['mongol mood']],
+  ['mn-badge', 'badge', 'Mongol Mood', ['greet'], []],
+];
+BAGA.forEach(([id, file, label, intents, kw]) => { S[id] = { id, pack: 'baga', label, intents, kw, img: `/stickers/bm/${file}.webp`, body: () => '' }; });
+
 export const PACKS = [
-  { id: 'mongol', name: 'Монгол', desc: 'Гэр, айраг, бууз, банхар, бөх — өдөр тутмын монгол стикер' },
+  { id: 'baga', name: 'Бяцхан Монгол', desc: 'Mongol Mood-ын гол дүр бяцхан монгол болон найзууд' },
   { id: 'khaad', name: 'Хаад хатад', desc: 'Түүхэн хаад хатдын хөөрхөн дүр' },
-  { id: 'bomboogor', name: 'Бөмбөгөр', desc: 'Mongol Mood-ын сахиус бяцхан гэрийн сэтгэл хөдлөл' },
+  { id: 'mongol', name: 'Монгол', desc: 'Гэр, айраг, бууз, банхар, бөх — өдөр тутмын монгол стикер', hidden: true },
+  { id: 'bomboogor', name: 'Бөмбөгөр', desc: 'Хуучин сахиус бяцхан гэр', hidden: true },
 ];
 export const STICKERS = S;
 export function stickerSvg(id, label = true) {
   const s = S[id]; if (!s) return '';
+  if (s.img) return `<img class="stimg" src="${s.img}" ${label ? `alt="${s.label}"` : 'alt=""'} loading="lazy" decoding="async" draggable="false">`;
   const inner = s.body();
   if (inner.trim().startsWith('<svg')) return label ? inner.replace('aria-hidden="true"', `role="img" aria-label="${s.label}"`) : inner;
   return `<svg viewBox="-6 -6 212 212" xmlns="http://www.w3.org/2000/svg" ${label ? `role="img" aria-label="${s.label}"` : 'aria-hidden="true"'}>${inner}</svg>`;

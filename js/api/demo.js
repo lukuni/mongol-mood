@@ -93,6 +93,12 @@ const api = {
     if (!u) err('Invalid login credentials');
     uid = u.id; sessionStorage.setItem(SKEY, uid); authCb?.('SIGNED_IN', await api.session());
   },
+  async resetPassword(email) { await wait(); fresh(); err('demo_reset'); },
+  async updatePassword(password) {
+    need(); if (String(password).length < 6) err('Password should be at least 6 characters');
+    const u = db.users.find((x) => x.id === uid); if (u.password === password) err('New password should be different from the old password.');
+    u.password = password; save();
+  },
   async signOut() { uid = null; sessionStorage.removeItem(SKEY); authCb?.('SIGNED_OUT', null); },
 
   async me() { need(); return { ...prof(uid) }; },
@@ -178,6 +184,8 @@ const api = {
   async leave(c) { need(); db.members = db.members.filter((m) => !(m.conversation_id === c && m.user_id === uid)); if (!db.members.some((m) => m.conversation_id === c)) db.convs = db.convs.filter((x) => x.id !== c); save(); emit({ type: 'social' }); },
   async markRead(c) { fresh(); const m = db.members.find((x) => x.conversation_id === c && x.user_id === uid); if (m) { m.last_read_at = now(); save(); } },
   async messages(c, before) { need(); if (!isMember(c)) return []; let ms = db.messages.filter((x) => x.conversation_id === c); if (before) ms = ms.filter((x) => x.created_at < before); return ms.slice(-50); },
+  // демо: зургийг жижгэрүүлээд браузерт хадгална (data URL)
+  async uploadImage(blob) { const { shrink, blobToDataUrl } = await import('../media.js'); const small = await shrink(blob, 480, 'image/jpeg', 0.72); return blobToDataUrl(small); },
   async send(c, m) {
     need(); const conv = db.convs.find((x) => x.id === c);
     if (!conv || !isMember(c)) err('row-level security');
@@ -200,24 +208,27 @@ const api = {
     return db.posts.filter((p) => canSee(p.author_id)).sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, 60)
       .map((p) => { const ls = db.likes.filter((l) => l.post_id === p.id); return { ...p, author: pub(prof(p.author_id)), likes: ls.length, liked: ls.some((l) => l.user_id === uid) }; });
   },
-  async createPost(p) { need(); if (!p.body && !p.phrase_id && !p.sticker_id) err('empty'); db.posts.push({ id: nid(), author_id: uid, body: String(p.body || '').slice(0, 1000), phrase_id: p.phrase_id || null, sticker_id: p.sticker_id || null, bg: p.bg || null, created_at: now() }); save(); emit({ type: 'social' }); },
+  async createPost(p) { need(); if (!p.body && !p.phrase_id && !p.sticker_id && !p.image) err('empty'); db.posts.push({ id: nid(), author_id: uid, body: String(p.body || '').slice(0, 1000), phrase_id: p.phrase_id || null, sticker_id: p.sticker_id || null, bg: p.bg || null, image: p.image || null, created_at: now() }); save(); emit({ type: 'social' }); },
   async deletePost(id) { need(); db.posts = db.posts.filter((p) => !(p.id === id && p.author_id === uid)); save(); },
   async like(id, on) {
     need(); const p = db.posts.find((x) => x.id === id); if (!p || !canSee(p.author_id)) err('row-level security');
     db.likes = db.likes.filter((l) => !(l.post_id === id && l.user_id === uid)); if (on) db.likes.push({ post_id: id, user_id: uid }); save();
   },
   async stories() { need(); const t = now(); return db.stories.filter((s) => s.expires_at > t && canSee(s.author_id)).sort((a, b) => (a.created_at > b.created_at ? 1 : -1)).map((s) => ({ ...s, author: pub(prof(s.author_id)) })); },
-  async createStory(s) { need(); db.stories.push({ id: nid(), author_id: uid, body: String(s.body || '').slice(0, 300), phrase_id: s.phrase_id || null, sticker_id: s.sticker_id || null, bg: s.bg || null, created_at: now(), expires_at: new Date(Date.now() + 864e5).toISOString() }); save(); emit({ type: 'social' }); },
+  async createStory(s) { need(); db.stories.push({ id: nid(), author_id: uid, body: String(s.body || '').slice(0, 300), phrase_id: s.phrase_id || null, sticker_id: s.sticker_id || null, bg: s.bg || null, image: s.image || null, created_at: now(), expires_at: new Date(Date.now() + 864e5).toISOString() }); save(); emit({ type: 'social' }); },
   async deleteStory(id) { need(); db.stories = db.stories.filter((s) => !(s.id === id && s.author_id === uid)); save(); },
 
   async bump(kind, item) { fresh(); if (!uid) return; const r = db.usage.find((u) => u.user_id === uid && u.kind === kind && u.item_id === item); if (r) { r.uses++; r.last_used = now(); } else db.usage.push({ user_id: uid, kind, item_id: String(item).slice(0, 40), uses: 1, last_used: now() }); save(); },
   async myUsage() { need(); return db.usage.filter((u) => u.user_id === uid).sort((a, b) => b.uses - a.uses).slice(0, 100); },
-  async trending() { fresh(); const m = {}; db.usage.filter((u) => u.kind !== 'word').forEach((u) => { const k = u.kind + '|' + u.item_id; m[k] = (m[k] || 0) + u.uses; }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 20).map(([k, total]) => { const [kind, item_id] = k.split('|'); return { kind, item_id, total }; }); },
+  async trending() { fresh(); const m = {}; db.usage.filter((u) => u.item_id !== 'ai-rewrite').forEach((u) => { const k = u.kind + '|' + u.item_id; m[k] = (m[k] || 0) + u.uses; }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 40).map(([k, total]) => { const [kind, item_id] = k.split('|'); return { kind, item_id, total }; }); },
   async ai() { throw new Error('ai_demo'); },
   async submitFeedback(f) {
     fresh(); const msg = String(f.message || '').trim(); if (msg.length < 2) err('feedback_empty');
     db.feedback = db.feedback || []; db.feedback.push({ id: nid(), user_id: uid, kind: f.kind || 'idea', message: msg.slice(0, 2000), contact: String(f.contact || '').slice(0, 120) || null, page: f.page || null, status: 'new', created_at: now() }); save();
   },
+  async myMetrics() { fresh(); return uid ? (db.metrics || {})[uid] || null : null; },
+  async saveMetrics(data) { if (!uid) return; fresh(); db.metrics = db.metrics || {}; db.metrics[uid] = data; save(); },
+  async allMetrics() { fresh(); return Object.entries(db.metrics || {}).map(([id, data]) => { const p = prof(id) || {}; return { username: p.username, display_name: p.display_name, data, updated_at: now() }; }); },
   async isAdmin() { return !!uid; }, // демо горимд нэвтэрсэн хүн бүр (зөвхөн энэ браузерын) саналыг харна
   async listFeedback() { fresh(); return (db.feedback || []).slice().reverse().map((f) => ({ ...f, author: pub(prof(f.user_id)) })); },
   async setFeedbackStatus(id, status) { fresh(); const f = (db.feedback || []).find((x) => x.id === id); if (f) { f.status = status; save(); } },

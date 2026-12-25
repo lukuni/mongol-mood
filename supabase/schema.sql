@@ -18,7 +18,7 @@ create table if not exists public.profiles (
 -- хэрэглэгчийн тохиргоо (өнгөний загвар, өдөр/шөнө, текстийн хэмжээ)
 alter table public.profiles add column if not exists settings jsonb not null default '{}'::jsonb;
 alter table public.profiles drop constraint if exists profiles_settings_size;
-alter table public.profiles add constraint profiles_settings_size check (pg_column_size(settings) < 2000);
+alter table public.profiles add constraint profiles_settings_size check (pg_column_size(settings) < 24000);
 
 -- шинэ хэрэглэгч бүртгүүлэхэд профайл автоматаар үүснэ
 create or replace function public.handle_new_user() returns trigger
@@ -378,8 +378,8 @@ $$;
 create or replace function public.trending(days integer default 7) returns table (kind text, item_id text, total bigint)
 language sql stable security definer set search_path = public as $$
   select kind, item_id, sum(uses)::bigint from usage
-  where last_used > now() - make_interval(days => days) and kind in ('phrase', 'sticker')
-  group by kind, item_id order by 3 desc limit 20;
+  where last_used > now() - make_interval(days => days) and kind in ('phrase', 'sticker', 'word') and item_id <> 'ai-rewrite'
+  group by kind, item_id order by 3 desc limit 40;
 $$;
 
 -- AI туслахын өдрийн хязгаар (хэрэглэгч бүр өдөрт lim удаа)
@@ -457,6 +457,67 @@ begin
   values (me, case when k in ('idea', 'bug', 'thanks', 'other') then k else 'other' end, left(msg, 2000), nullif(left(trim(coalesce(contact, '')), 120), ''), left(pg, 60));
 end $$;
 
+
+
+-- ---------- 2026-12: карт мессеж, зураг (профайл, story, пост) ----------
+alter table public.messages drop constraint if exists messages_kind_check;
+alter table public.messages add constraint messages_kind_check check (kind in ('text', 'phrase', 'sticker', 'card'));
+-- аватар: стикерийн нэр эсвэл өөрийн Supabase Storage дахь зураг (img:https://<төсөл>.supabase.co/storage/v1/object/public/media/...)
+alter table public.profiles drop constraint if exists profiles_avatar_check;
+alter table public.profiles add constraint profiles_avatar_check check (char_length(avatar) <= 300 and (avatar !~ '^img:' or avatar ~ '^img:https://[a-z0-9]+\.supabase\.co/storage/v1/object/public/media/'));
+alter table public.posts add column if not exists image text;
+alter table public.stories add column if not exists image text;
+alter table public.posts drop constraint if exists posts_image_check;
+alter table public.posts add constraint posts_image_check check (image is null or (char_length(image) <= 400 and image ~ '^https://[a-z0-9]+\.supabase\.co/storage/v1/object/public/media/'));
+alter table public.stories drop constraint if exists stories_image_check;
+alter table public.stories add constraint stories_image_check check (image is null or (char_length(image) <= 400 and image ~ '^https://[a-z0-9]+\.supabase\.co/storage/v1/object/public/media/'));
+alter table public.posts drop constraint if exists posts_check;
+alter table public.posts add constraint posts_check check (body <> '' or phrase_id is not null or sticker_id is not null or image is not null);
+alter table public.stories drop constraint if exists stories_check;
+alter table public.stories add constraint stories_check check (body <> '' or phrase_id is not null or sticker_id is not null or image is not null);
+
+-- зургийн сан (Storage): хэрэглэгч бүр зөвхөн өөрийн хавтас (<user id>/...) руу зураг хуулна
+do $$
+begin
+  if exists (select 1 from pg_namespace where nspname = 'storage') then
+    begin
+      insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+      values ('media', 'media', true, 2097152, array['image/webp', 'image/jpeg', 'image/png'])
+      on conflict (id) do update set public = true, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+      drop policy if exists "media upload own" on storage.objects;
+      create policy "media upload own" on storage.objects for insert to authenticated
+        with check (bucket_id = 'media' and (storage.foldername(name))[1] = auth.uid()::text);
+      drop policy if exists "media delete own" on storage.objects;
+      create policy "media delete own" on storage.objects for delete to authenticated
+        using (bucket_id = 'media' and (storage.foldername(name))[1] = auth.uid()::text);
+    exception when others then
+      raise notice 'Storage тохируулж чадсангүй (%). Dashboard → Storage → New bucket: media (Public) гэж гараар үүсгэнэ үү.', sqlerrm;
+    end;
+  end if;
+end $$;
+
+-- ---------- ТУРШИЛТЫН ҮЗҮҮЛЭЛТ (хэрэглэгч өөрийнхөө, админ нийтийг харна) ----------
+create table if not exists public.metrics (
+  user_id    uuid primary key references public.profiles(id) on delete cascade default auth.uid(),
+  data       jsonb not null default '{}'::jsonb check (jsonb_typeof(data) = 'object' and octet_length(data::text) < 20000),
+  updated_at timestamptz not null default now()
+);
+alter table public.metrics enable row level security;
+drop policy if exists "metrics own read" on public.metrics;
+create policy "metrics own read" on public.metrics for select to authenticated using (user_id = auth.uid());
+drop policy if exists "metrics own insert" on public.metrics;
+create policy "metrics own insert" on public.metrics for insert to authenticated with check (user_id = auth.uid());
+drop policy if exists "metrics own update" on public.metrics;
+create policy "metrics own update" on public.metrics for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+revoke delete on public.metrics from anon, authenticated;
+
+create or replace function public.metrics_all() returns table (username text, display_name text, data jsonb, updated_at timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'not_allowed'; end if;
+  return query select p.username, p.display_name, m.data, m.updated_at from public.metrics m join public.profiles p on p.id = m.user_id order by m.updated_at desc;
+end $$;
+
 -- RPC-г зөвхөн нэвтэрсэн хэрэглэгч дуудна
 do $$
 declare f text;
@@ -465,7 +526,7 @@ begin
     'send_friend_request(uuid)', 'respond_friend_request(bigint,boolean)', 'accept_invite(text)', 'new_invite_code()',
     'remove_friend(uuid)', 'block_user(uuid)', 'unblock_user(uuid)', 'get_or_create_dm(uuid)', 'create_group(text,uuid[])',
     'add_group_members(uuid,uuid[])', 'leave_conversation(uuid)', 'mark_read(uuid)', 'list_conversations()',
-    'bump_usage(text,text)', 'trending(integer)', 'delete_my_account()', 'use_ai_quota(integer)', 'is_admin()',
+    'bump_usage(text,text)', 'trending(integer)', 'delete_my_account()', 'use_ai_quota(integer)', 'is_admin()', 'metrics_all()',
     'are_friends(uuid,uuid)', 'is_blocked_between(uuid,uuid)', 'is_member(uuid)', 'can_see(uuid)', 'can_send(uuid)']
   loop
     execute format('revoke execute on function public.%s from public, anon', f);

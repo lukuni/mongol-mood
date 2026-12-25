@@ -34,6 +34,9 @@
     "api/ai.js": {
       "includeFiles": "{data/phrases.json,js/config.js}",
       "maxDuration": 30
+    },
+    "api/news.js": {
+      "maxDuration": 15
     }
   }
 }

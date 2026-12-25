@@ -124,6 +124,18 @@ const api = {
   async myMetrics() { if (!uid) return null; const r = ok(await sb.from('metrics').select('data').eq('user_id', uid).maybeSingle()); return r?.data || null; },
   async saveMetrics(data) { if (!uid) return; ok(await sb.from('metrics').upsert({ user_id: uid, data, updated_at: new Date().toISOString() })); },
   async allMetrics() { return ok(await sb.rpc('metrics_all')) || []; },
+  // ---- тоглоом: оноо, тэргүүлэгчид ----
+  async submitScore(p, vocab) { if (!uid) return null; const r = ok(await sb.rpc('submit_score', { p_learn: p.learn | 0, p_know: p.know | 0, p_battle: p.battle | 0, p_use: p.use | 0, p_vocab: vocab | 0 })); return Array.isArray(r) ? r[0] : r; },
+  async leaderboard(scope = 'all', sort = 'week') { return ok(await sb.rpc('leaderboard', { p_scope: scope, p_sort: sort })) || []; },
+  async setScoreHidden(h) { ok(await sb.rpc('set_score_hidden', { h })); },
+  async createBattle(other, seed) { return ok(await sb.rpc('create_battle', { other, p_seed: seed })); },
+  async submitBattle(id, r) { ok(await sb.rpc('submit_battle', { bid: id, p_score: r.score, p_right: r.right, p_ms: r.ms, p_text: r.text || '' })); },
+  async battles() {
+    const rows = ok(await sb.from('battles').select('*').order('created_at', { ascending: false }).limit(30)) || [];
+    const ps = await profilesByIds([...new Set(rows.flatMap((b) => [b.creator, b.opponent]))]); const P = Object.fromEntries(ps.map((p) => [p.id, p]));
+    return rows.map((b) => ({ ...b, cp: P[b.creator], op: P[b.opponent] }));
+  },
+  async battle(id) { const b = ok(await sb.from('battles').select('*').eq('id', id).maybeSingle()); if (!b) return null; const ps = await profilesByIds([b.creator, b.opponent]); const P = Object.fromEntries(ps.map((p) => [p.id, p])); return { ...b, cp: P[b.creator], op: P[b.opponent] }; },
   async isAdmin() { if (!uid) return false; const { data, error } = await sb.rpc('is_admin'); return !error && !!data; },
   async listFeedback() { return ok(await sb.from('feedback').select(`*, author:profiles!feedback_user_id_fkey(${PCOLS})`).order('created_at', { ascending: false }).limit(300)); },
   async setFeedbackStatus(id, status) { ok(await sb.from('feedback').update({ status }).eq('id', id)); },

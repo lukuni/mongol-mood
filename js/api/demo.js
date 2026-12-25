@@ -7,6 +7,8 @@ const rid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Math.random
 const code = () => Math.random().toString(36).slice(2, 10).padEnd(8, '0');
 const wait = (ms = 60) => new Promise((r) => setTimeout(r, ms));
 const err = (m) => { throw new Error(m); };
+const BOT_SCORES = { 'bot-borte': { learn: 260, know: 220, battle: 60, use_pts: 100, vocab: 31, week_points: 120, bot: 1 }, 'bot-temuujin': { learn: 40, know: 90, battle: 230, use_pts: 50, vocab: 18, week_points: 210, bot: 1 }, 'bot-saraa': { learn: 30, know: 20, battle: 40, use_pts: 190, vocab: 24, week_points: 60, bot: 1 } };
+const weekId = () => { const d = new Date(Date.now() + 8 * 36e5); d.setUTCHours(0, 0, 0, 0); d.setUTCDate(d.getUTCDate() + 3 - ((d.getUTCDay() + 6) % 7)); const y = d.getUTCFullYear(); const w1 = new Date(Date.UTC(y, 0, 4)); return y + '-W' + String(1 + Math.round(((d - w1) / 864e5 - 3 + ((w1.getUTCDay() + 6) % 7)) / 7)).padStart(2, '0'); };
 const pub = (p) => p && { id: p.id, username: p.username, display_name: p.display_name, avatar: p.avatar, bio: p.bio };
 
 const BOTS = [
@@ -229,6 +231,39 @@ const api = {
   async myMetrics() { fresh(); return uid ? (db.metrics || {})[uid] || null : null; },
   async saveMetrics(data) { if (!uid) return; fresh(); db.metrics = db.metrics || {}; db.metrics[uid] = data; save(); },
   async allMetrics() { fresh(); return Object.entries(db.metrics || {}).map(([id, data]) => { const p = prof(id) || {}; return { username: p.username, display_name: p.display_name, data, updated_at: now() }; }); },
+  // ---- тоглоом: оноо, тэргүүлэгчид (демо: ботууд жишээ оноотой) ----
+  async submitScore(p, vocab) {
+    need(); db.scores = db.scores || {}; const w = weekId(); const r = { learn: 0, know: 0, battle: 0, use_pts: 0, points: 0, vocab: 0, week: w, week_points: 0, hidden: false, ...(db.scores[uid] || {}) };
+    let d = 0; for (const [k, c] of [['learn', 'learn'], ['know', 'know'], ['battle', 'battle'], ['use', 'use_pts']]) { const x = Math.max(0, Math.min((p[k] | 0) - r[c], 300)); r[c] += x; d += x; }
+    const v = Math.max(0, Math.min((vocab | 0) - r.vocab, 50));
+    r.week_points = (r.week === w ? r.week_points : 0) + d; r.week = w; r.points = r.learn + r.know + r.battle + r.use_pts; r.vocab = Math.min(r.vocab + v, 1000);
+    db.scores[uid] = r; save(); return { points: r.points, learn: r.learn, know: r.know, battle: r.battle, use_pts: r.use_pts, vocab: r.vocab, week_points: r.week_points };
+  },
+  async setScoreHidden(h) { need(); db.scores = db.scores || {}; db.scores[uid] = { ...(db.scores[uid] || { points: 0, vocab: 0, week: weekId(), week_points: 0 }), hidden: !!h }; save(); },
+  async leaderboard(scope = 'all', sort = 'week') {
+    need(); const w = weekId(); const S = { ...BOT_SCORES, ...(db.scores || {}) };
+    const key = { points: 'points', learn: 'learn', know: 'know', battle: 'battle', use: 'use_pts', vocab: 'vocab' }[sort] || 'wp';
+    let rows = Object.entries(S).map(([id, r]) => ({ user_id: id, ...pub(prof(id)), learn: r.learn || 0, know: r.know || 0, battle: r.battle || 0, use_pts: r.use_pts || 0, points: (r.learn || 0) + (r.know || 0) + (r.battle || 0) + (r.use_pts || 0), vocab: r.vocab || 0, wp: r.week === w || r.bot ? r.week_points || 0 : 0, hidden: !!r.hidden }))
+      .filter((r) => r.username && (r.user_id === uid || (!r.hidden && !blockedBetween(uid, r.user_id))) && (scope !== 'friends' || r.user_id === uid || friends(uid, r.user_id)));
+    const vis = rows.filter((r) => !r.hidden); const mx = (k) => Math.max(0, ...vis.map((r) => r[k]));
+    rows.sort((a, b) => b[key] - a[key] || a.username.localeCompare(b.username));
+    let rk = 0, prev = null; rows.forEach((r, i) => { if (r[key] !== prev) { rk = i + 1; prev = r[key]; } r.rnk = rk; r.is_me = r.user_id === uid; r.week_points = r.wp;
+      for (const [t, k] of [['top_learn', 'learn'], ['top_know', 'know'], ['top_battle', 'battle'], ['top_use', 'use_pts'], ['top_week', 'wp']]) r[t] = !r.hidden && r[k] > 0 && r[k] === mx(k); });
+    return rows.filter((r) => r.rnk <= 50 || r.is_me).slice(0, 51);
+  },
+  // ---- үгийн тулаан (демо: бот найз 2–5 секундийн дараа өөрөө тоглоно) ----
+  async createBattle(other, seed) { need(); if (!friends(uid, other)) err('not_friends'); db.battles = db.battles || []; const b = { id: rid(), seed, creator: uid, opponent: other, created_at: now(), expires_at: new Date(Date.now() + 3 * 864e5).toISOString() }; db.battles.push(b); save(); return b.id; },
+  async submitBattle(id, r) {
+    need(); const b = (db.battles || []).find((x) => x.id === id); if (!b || ![b.creator, b.opponent].includes(uid)) err('not_allowed');
+    const p = uid === b.creator ? 'c_' : 'o_'; if (b[p + 'score'] != null) err('already_done');
+    Object.assign(b, { [p + 'score']: r.score, [p + 'right']: r.right, [p + 'ms']: r.ms, [p + 'text']: (r.text || '').slice(0, 240) }); save();
+    const other = uid === b.creator ? b.opponent : b.creator; const q = uid === b.creator ? 'o_' : 'c_';
+    if (other.startsWith('bot-') && b[q + 'score'] == null) setTimeout(() => { fresh(); const x = db.battles.find((y) => y.id === id); const right = 2 + Math.floor(Math.random() * 4);
+      Object.assign(x, { [q + 'score']: right * 20 + Math.floor(Math.random() * 40) + (Math.random() < .6 ? 20 : 0), [q + 'right']: right, [q + 'ms']: 30000 + Math.floor(Math.random() * 30000), [q + 'text']: 'Ханцуй шамлан ажиллавал хийморь бадарна.' }); save(); emit({ type: 'battle', id }); }, 2500);
+  },
+  async battles() { need(); return (db.battles || []).filter((b) => b.creator === uid || b.opponent === uid).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 30).map((b) => ({ ...b, cp: pub(prof(b.creator)), op: pub(prof(b.opponent)) })); },
+  async battle(id) { need(); const b = (db.battles || []).find((x) => x.id === id && (x.creator === uid || x.opponent === uid)); return b ? { ...b, cp: pub(prof(b.creator)), op: pub(prof(b.opponent)) } : null; },
+
   async isAdmin() { return !!uid; }, // демо горимд нэвтэрсэн хүн бүр (зөвхөн энэ браузерын) саналыг харна
   async listFeedback() { fresh(); return (db.feedback || []).slice().reverse().map((f) => ({ ...f, author: pub(prof(f.user_id)) })); },
   async setFeedbackStatus(id, status) { fresh(); const f = (db.feedback || []).find((x) => x.id === id); if (f) { f.status = status; save(); } },

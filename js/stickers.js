@@ -1,3 +1,4 @@
+import { khaadSvg, KHAAD_IDS } from './khaad.js';
 // Mongol Mood — стикерүүд (SVG). Шинэ стикер нэмэхдээ STICKERS объектод нэг мөр нэмнэ.
 // pack: bomboogor | mongol | khaad ; intents: чатад ямар үед санал болгох
 
@@ -388,9 +389,12 @@ export const PACKS = [
   { id: 'mongol', name: 'Монгол', desc: 'Гэр, айраг, бууз, банхар, бөх — өдөр тутмын монгол стикер', hidden: true },
   { id: 'bomboogor', name: 'Бөмбөгөр', desc: 'Хуучин сахиус бяцхан гэр', hidden: true },
 ];
+// «Хаад хатад»-ыг Бяцхан Монгол загвараар шинэчилсэн дүр (js/khaad.js)
+KHAAD_IDS.forEach((id) => { if (S[id]) S[id].svg = (o) => khaadSvg(id, o); });
 export const STICKERS = S;
-export function stickerSvg(id, label = true) {
+export function stickerSvg(id, label = true, bare = false) {
   const s = S[id]; if (!s) return '';
+  if (s.svg) return s.svg({ label: label ? s.label : '', bare });
   if (s.img) return `<img class="stimg" src="${s.img}" ${label ? `alt="${s.label}"` : 'alt=""'} loading="lazy" decoding="async" draggable="false">`;
   const inner = s.body();
   if (inner.trim().startsWith('<svg')) return label ? inner.replace('aria-hidden="true"', `role="img" aria-label="${s.label}"`) : inner;

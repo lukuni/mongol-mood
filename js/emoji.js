@@ -96,17 +96,71 @@ export function emojiSrc(e) {
   if (cache[e] === undefined) { const s = emojiSvg(e); cache[e] = s ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s) : ''; }
   return cache[e];
 }
-export const emojiImg = (e, cls = 'emj') => { const s = emojiSrc(e); return s ? `<img class="${cls}" src="${s}" alt="${e}" title="${NAMES[e] || ''}" draggable="false">` : e; };
+// Бусад бүх эможи: Twemoji SVG (/emoji/tw/, MIT + CC-BY 4.0) — iPhone, Android, Windows дээр ижил харагдана
+const TW = '/emoji/tw/';
+export const EMO = /(?:\p{RI}\p{RI}|[#*0-9]\uFE0F?\u20E3|(?:\p{Emoji_Presentation}|(?=\p{Extended_Pictographic})[\u{1F000}-\u{1FAFF}]|\p{Extended_Pictographic}\uFE0F)\uFE0F?\p{EMod}?(?:\u200D\p{Extended_Pictographic}\uFE0F?\p{EMod}?)*)/gu;
+export function twName(e) {
+  let cps = [...e].map((c) => c.codePointAt(0).toString(16)).filter((c) => !/^1f3f[b-f]$/.test(c));
+  if (!cps.includes('200d')) cps = cps.filter((c) => c !== 'fe0f');
+  return cps.join('-');
+}
+const customKey = (e) => { const k = e.replace(/\uFE0F/g, ''); return D[k] ? k : D[k + '\uFE0F'] ? k + '\uFE0F' : null; };
+export const emojiImg = (e, cls = 'emj') => {
+  const k = customKey(e);
+  if (k) return `<img class="${cls}" src="${emojiSrc(k)}" alt="${e}" title="${NAMES[k] || ''}" draggable="false">`;
+  return `<img class="${cls} tw" src="${TW}${twName(e)}.svg" alt="${e}" draggable="false" loading="lazy">`;
+};
 
 // аль хэдийн esc() хийсэн HTML доторх эможиг зургаар солино
-const keys = EMOJI.map((e) => e.replace('\uFE0F', '')).sort((a, b) => b.length - a.length);
-const RE = new RegExp('(' + keys.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\uFE0F?', 'gu');
 export function emojify(html) {
-  return String(html).replace(RE, (m, k) => emojiImg(D[k] ? k : k + '\uFE0F'));
+  return String(html).replace(EMO, (m) => emojiImg(m));
 }
 // зөвхөн эможигоос бүрдсэн богино мессеж бол томоор харуулна
 export function onlyEmoji(text) {
   const t = String(text || '').replace(/\s+/g, '');
-  if (!t || t.length > 12) return false;
-  return t.replace(RE, '') === '';
+  if (!t || t.length > 16) return false;
+  return t.replace(EMO, '') === '';
+}
+
+// Хуудасны бүх текст доторх эможиг автоматаар зургаар солих (товч, гарчиг, мэдэгдэл г.м.)
+const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION', 'TITLE', 'CODE', 'PRE', 'NOSCRIPT', 'svg', 'SVG']);
+const has = (t) => { EMO.lastIndex = 0; return EMO.test(t); };
+function skipEl(el) {
+  for (let e = el; e && e !== document.body; e = e.parentElement) {
+    if (SKIP.has(e.nodeName) || e.isContentEditable || e.classList?.contains('no-emj')) return true;
+  }
+  return false;
+}
+function fixText(node) {
+  const t = node.nodeValue; if (!t || !has(t) || skipEl(node.parentElement)) return;
+  EMO.lastIndex = 0;
+  const frag = document.createDocumentFragment(); let last = 0, m;
+  while ((m = EMO.exec(t))) {
+    if (m.index > last) frag.append(t.slice(last, m.index));
+    const tpl = document.createElement('template'); tpl.innerHTML = emojiImg(m[0]); frag.append(tpl.content);
+    last = m.index + m[0].length;
+  }
+  if (last < t.length) frag.append(t.slice(last));
+  node.replaceWith(frag);
+}
+function walk(root) {
+  if (root.nodeType === 3) return fixText(root);
+  if (root.nodeType !== 1 || SKIP.has(root.nodeName)) return;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (has(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
+  const list = []; while (w.nextNode()) list.push(w.currentNode);
+  list.forEach(fixText);
+}
+export function initEmoji() {
+  // зураг ачаалагдахгүй бол (шинэ эможи) жинхэнэ тэмдэгтээр нь үлдээнэ
+  document.addEventListener('error', (e) => {
+    const img = e.target; if (img?.tagName !== 'IMG' || !img.classList.contains('tw')) return;
+    const alt = img.alt; const plain = TW + [...alt].map((c) => c.codePointAt(0).toString(16)).filter((c) => c !== 'fe0f' && !/^1f3f[b-f]$/.test(c)).join('-') + '.svg';
+    if (!img.dataset.retry && !img.src.endsWith(plain)) { img.dataset.retry = 1; img.src = plain; } else img.replaceWith(alt);
+  }, true);
+  walk(document.body);
+  let q = new Set(), sched = false;
+  new MutationObserver((ms) => {
+    for (const m of ms) { if (m.type === 'characterData') q.add(m.target); else m.addedNodes.forEach((n) => q.add(n)); }
+    if (!sched) { sched = true; queueMicrotask(() => { sched = false; const l = q; q = new Set(); l.forEach((n) => n.isConnected && walk(n)); }); }
+  }).observe(document.body, { childList: true, subtree: true, characterData: true });
 }

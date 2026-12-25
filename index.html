@@ -29,6 +29,7 @@
     <nav class="tabs" aria-label="Үндсэн цэс">
       <a href="#feed" data-tab="feed">Нүүр</a>
       <a href="#chat" data-tab="chat">Чат<i class="badge" data-badge="chat" hidden></i></a>
+      <a href="#game" data-tab="game">Тоглоом</a>
       <a href="#me" data-tab="me">Би<i class="badge" data-badge="me" hidden></i></a>
     </nav>
   </div>
@@ -197,10 +198,15 @@
     </div>
   </section>
 
+  <!-- ТОГЛООМ -->
+  <section class="view" id="v-game" data-view="game" aria-labelledby="h-game" hidden>
+    <div class="wrap game" id="gmBody"><h1 id="h-game" class="sr">Тоглоом</h1><p class="t-hint">Ачаалж байна…</p></div>
+  </section>
+
   <!-- СОРИЛ: Бяцхан Монгол -->
   <section class="view" id="v-soril" data-view="soril" aria-labelledby="h-soril" hidden>
     <div class="wrap soril">
-      <a class="back" href="#chat">← Чат руу</a>
+      <a class="back" href="#game">← Тоглоом руу</a>
       <div class="sr-head"><img src="/stickers/bm/mascot.webp" alt="" width="64" height="64"><div><h1 id="h-soril">Бяцхан Монголын сорил</h1><p class="mute">Эмээ, өвөө шиг хэлсэн нэг өгүүлбэрээс 2 зүйл шалгана: <b>ойлгосон уу</b>, <b>зөв хариулж чадах уу</b>.</p></div></div>
       <div class="sr-topics" id="srTopics" role="group" aria-label="Сэдэв"></div>
       <div class="sr-chat" id="srChat" aria-live="polite"></div>
@@ -283,6 +289,8 @@
       <p>13-аас доош насны хүүхэд эцэг эх, асран хамгаалагчийн зөвшөөрөлтэйгөөр ашиглана.</p>
       <h2>Санал хүсэлт</h2>
       <p>«💬 Санал хүсэлт» цонхоор илгээсэн мессежийг зөвхөн Mongol Mood-ын баг (админ) уншина. Хариу авахыг хүсвэл холбоо барих хаягаа үлдээж болно — заавал биш.</p>
+      <h2>Эможи</h2>
+      <p>Апп доторх эможи бүх утсан дээр ижил харагдахын тулд Mongol Mood-ийн өөрийн «Бяцхан Монгол» эможи болон <a href="https://github.com/jdecked/twemoji" rel="noopener" target="_blank">Twemoji</a> (© Twitter, Inc. болон бусад, CC-BY 4.0) зургийг ашигласан.</p>
       <h2>Холбоо барих</h2>
       <p>Асуулт, гомдол байвал «💬 Санал хүсэлт» товчоор бидэнд бичнэ үү.</p>
     </div>
@@ -292,6 +300,7 @@
 <nav class="bnav" aria-label="Доод цэс">
   <a href="#feed" data-tab="feed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Нүүр</a>
   <a href="#chat" data-tab="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Чат<i class="badge" data-badge="chat" hidden></i></a>
+  <a href="#game" data-tab="game"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Тоглоом</a>
   <a href="#me" data-tab="me"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 20c1.5-4 4-5.5 7.5-5.5s6 1.5 7.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Би<i class="badge" data-badge="me" hidden></i></a>
 </nav>
 

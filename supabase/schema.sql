@@ -518,6 +518,149 @@ begin
   return query select p.username, p.display_name, m.data, m.updated_at from public.metrics m join public.profiles p on p.id = m.user_id order by m.updated_at desc;
 end $$;
 
+-- ---------- ТОГЛООМ: 4 ТӨРЛИЙН ОНОО, ҮГИЙН САН, ТУЛААН, ТЭРГҮҮЛЭГЧИД ----------
+-- learn = Өдрийн үг (суралцах), know = Үгийн сорил (мэдлэг), battle = Үгийн тулаан (өрсөлдөөн), use_pts = Үгийн хэрэглээ.
+-- Хэрэглэгч зөвхөн өөрийнхөө оноог submit_score-оор ахиулна: буурахгүй, нэг удаад төрөл бүр 300 хүртэл, 5 секундээс ойр давтагдахгүй.
+-- 7 хоногийн оноог сервер өөрөө тооцно (Улаанбаатарын цагаар, даваа гарагаас).
+create table if not exists public.scores (
+  user_id     uuid primary key references public.profiles(id) on delete cascade,
+  points      integer not null default 0 check (points >= 0),
+  vocab       integer not null default 0 check (vocab between 0 and 1000),
+  week        text not null default '',
+  week_points integer not null default 0 check (week_points >= 0),
+  hidden      boolean not null default false,
+  updated_at  timestamptz not null default now()
+);
+alter table public.scores add column if not exists learn   integer not null default 0 check (learn >= 0);
+alter table public.scores add column if not exists know    integer not null default 0 check (know >= 0);
+alter table public.scores add column if not exists battle  integer not null default 0 check (battle >= 0);
+alter table public.scores add column if not exists use_pts integer not null default 0 check (use_pts >= 0);
+alter table public.scores enable row level security;
+drop policy if exists "scores own read" on public.scores;
+create policy "scores own read" on public.scores for select to authenticated using (user_id = auth.uid());
+revoke insert, update, delete on public.scores from anon, authenticated;
+
+create or replace function public.cur_week() returns text
+language sql stable set search_path = public as $$
+  select to_char(timezone('Asia/Ulaanbaatar', now()), 'IYYY-"W"IW');
+$$;
+
+drop function if exists public.submit_score(integer, integer);
+create or replace function public.submit_score(p_learn integer, p_know integer, p_battle integer, p_use integer, p_vocab integer)
+returns table (points integer, learn integer, know integer, battle integer, use_pts integer, vocab integer, week_points integer)
+language plpgsql security definer set search_path = public as $$
+declare
+  me uuid := auth.uid(); w text := public.cur_week(); r public.scores;
+  dl integer; dk integer; db integer; du integer; v integer; d integer;
+begin
+  if me is null then raise exception 'not_allowed'; end if;
+  insert into public.scores (user_id, week) values (me, w) on conflict (user_id) do nothing;
+  select * into r from public.scores s where s.user_id = me for update;
+  dl := greatest(0, least(coalesce(p_learn, 0) - r.learn, 300));
+  dk := greatest(0, least(coalesce(p_know, 0) - r.know, 300));
+  db := greatest(0, least(coalesce(p_battle, 0) - r.battle, 300));
+  du := greatest(0, least(coalesce(p_use, 0) - r.use_pts, 300));
+  v  := greatest(0, least(coalesce(p_vocab, 0) - r.vocab, 50));
+  if r.updated_at > now() - interval '5 seconds' and (r.points > 0 or r.vocab > 0) then dl := 0; dk := 0; db := 0; du := 0; v := 0; end if;
+  d := dl + dk + db + du;
+  update public.scores s set
+    learn = r.learn + dl, know = r.know + dk, battle = r.battle + db, use_pts = r.use_pts + du,
+    points = r.learn + dl + r.know + dk + r.battle + db + r.use_pts + du,
+    vocab = least(r.vocab + v, 1000),
+    week_points = case when r.week = w then r.week_points + d else d end,
+    week = w,
+    updated_at = case when d > 0 or v > 0 then now() else r.updated_at end
+  where s.user_id = me;
+  return query select s.points, s.learn, s.know, s.battle, s.use_pts, s.vocab, s.week_points from public.scores s where s.user_id = me;
+end $$;
+
+create or replace function public.set_score_hidden(h boolean) returns void
+language sql security definer set search_path = public as $$
+  insert into public.scores (user_id, hidden) values (auth.uid(), h)
+  on conflict (user_id) do update set hidden = excluded.hidden;
+$$;
+
+-- scope: 'all' | 'friends'; sort: 'week' | 'points' | 'learn' | 'know' | 'battle' | 'use' | 'vocab'
+-- top_* = тухайн төрлөөр 1-р байр (ангиллын шилдгийн тэмдэг)
+drop function if exists public.leaderboard(text, text);
+create or replace function public.leaderboard(p_scope text default 'all', p_sort text default 'week')
+returns table (user_id uuid, username text, display_name text, avatar text, points integer, learn integer, know integer, battle integer, use_pts integer,
+               vocab integer, week_points integer, rnk bigint, is_me boolean, hidden boolean,
+               top_learn boolean, top_know boolean, top_battle boolean, top_use boolean, top_week boolean)
+language sql stable security definer set search_path = public as $$
+  with base as (
+    select s.user_id, p.username, p.display_name, p.avatar, s.points, s.learn, s.know, s.battle, s.use_pts, s.vocab,
+           case when s.week = public.cur_week() then s.week_points else 0 end as wp, s.hidden
+    from public.scores s join public.profiles p on p.id = s.user_id
+    where auth.uid() is not null
+      and (s.user_id = auth.uid() or (not s.hidden and not public.is_blocked_between(auth.uid(), s.user_id)))
+      and (p_scope <> 'friends' or s.user_id = auth.uid() or public.are_friends(auth.uid(), s.user_id))
+  ), vis as (select * from base b where not b.hidden),
+  mx as (select max(learn) ml, max(know) mk, max(battle) mb, max(use_pts) mu, max(wp) mw from vis),
+  ranked as (
+    select b.*, rank() over (order by case p_sort when 'points' then b.points when 'learn' then b.learn when 'know' then b.know
+      when 'battle' then b.battle when 'use' then b.use_pts when 'vocab' then b.vocab else b.wp end desc) as r
+    from base b
+  )
+  select x.user_id, x.username, x.display_name, x.avatar, x.points, x.learn, x.know, x.battle, x.use_pts, x.vocab, x.wp, x.r,
+         x.user_id = auth.uid(), x.hidden,
+         not x.hidden and x.learn > 0 and x.learn = mx.ml, not x.hidden and x.know > 0 and x.know = mx.mk,
+         not x.hidden and x.battle > 0 and x.battle = mx.mb, not x.hidden and x.use_pts > 0 and x.use_pts = mx.mu,
+         not x.hidden and x.wp > 0 and x.wp = mx.mw
+  from ranked x cross join mx
+  where x.r <= 50 or x.user_id = auth.uid()
+  order by x.r, x.username
+  limit 51;
+$$;
+
+-- Үгийн тулаан: хоёр найз ижил асуултыг (seed) хугацаатай тоглож, үр дүнгээ хадгална.
+create table if not exists public.battles (
+  id          uuid primary key default gen_random_uuid(),
+  seed        integer not null,
+  creator     uuid not null references public.profiles(id) on delete cascade,
+  opponent    uuid not null references public.profiles(id) on delete cascade,
+  created_at  timestamptz not null default now(),
+  expires_at  timestamptz not null default now() + interval '3 days',
+  c_score integer check (c_score between 0 and 300), c_right integer check (c_right between 0 and 10), c_ms integer check (c_ms between 0 and 900000), c_text text check (char_length(c_text) <= 240),
+  o_score integer check (o_score between 0 and 300), o_right integer check (o_right between 0 and 10), o_ms integer check (o_ms between 0 and 900000), o_text text check (char_length(o_text) <= 240),
+  check (creator <> opponent)
+);
+create index if not exists battles_creator_idx on public.battles (creator, created_at desc);
+create index if not exists battles_opponent_idx on public.battles (opponent, created_at desc);
+alter table public.battles enable row level security;
+drop policy if exists "battles read own" on public.battles;
+create policy "battles read own" on public.battles for select to authenticated using (creator = auth.uid() or opponent = auth.uid());
+revoke insert, update, delete on public.battles from anon, authenticated;
+
+create or replace function public.create_battle(other uuid, p_seed integer) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); bid uuid;
+begin
+  if me is null or other is null or other = me then raise exception 'invalid'; end if;
+  if not public.are_friends(me, other) then raise exception 'not_friends'; end if;
+  if public.is_blocked_between(me, other) then raise exception 'blocked'; end if;
+  if (select count(*) from public.battles where creator = me and created_at > now() - interval '1 day') >= 30 then raise exception 'rate_limited'; end if;
+  insert into public.battles (seed, creator, opponent) values (p_seed, me, other) returning id into bid;
+  return bid;
+end $$;
+
+-- нэг хүн нэг тулаанд нэг л удаа үр дүн илгээнэ
+create or replace function public.submit_battle(bid uuid, p_score integer, p_right integer, p_ms integer, p_text text) returns void
+language plpgsql security definer set search_path = public as $$
+declare me uuid := auth.uid(); b public.battles;
+begin
+  select * into b from public.battles where id = bid for update;
+  if b.id is null or me not in (b.creator, b.opponent) then raise exception 'not_allowed'; end if;
+  if b.expires_at < now() then raise exception 'expired'; end if;
+  if me = b.creator then
+    if b.c_score is not null then raise exception 'already_done'; end if;
+    update public.battles set c_score = p_score, c_right = p_right, c_ms = p_ms, c_text = left(coalesce(p_text, ''), 240) where id = bid;
+  else
+    if b.o_score is not null then raise exception 'already_done'; end if;
+    update public.battles set o_score = p_score, o_right = p_right, o_ms = p_ms, o_text = left(coalesce(p_text, ''), 240) where id = bid;
+  end if;
+end $$;
+
 -- RPC-г зөвхөн нэвтэрсэн хэрэглэгч дуудна
 do $$
 declare f text;
@@ -526,7 +669,7 @@ begin
     'send_friend_request(uuid)', 'respond_friend_request(bigint,boolean)', 'accept_invite(text)', 'new_invite_code()',
     'remove_friend(uuid)', 'block_user(uuid)', 'unblock_user(uuid)', 'get_or_create_dm(uuid)', 'create_group(text,uuid[])',
     'add_group_members(uuid,uuid[])', 'leave_conversation(uuid)', 'mark_read(uuid)', 'list_conversations()',
-    'bump_usage(text,text)', 'trending(integer)', 'delete_my_account()', 'use_ai_quota(integer)', 'is_admin()', 'metrics_all()',
+    'bump_usage(text,text)', 'trending(integer)', 'delete_my_account()', 'use_ai_quota(integer)', 'is_admin()', 'metrics_all()', 'submit_score(integer,integer,integer,integer,integer)', 'set_score_hidden(boolean)', 'leaderboard(text,text)', 'cur_week()', 'create_battle(uuid,integer)', 'submit_battle(uuid,integer,integer,integer,text)',
     'are_friends(uuid,uuid)', 'is_blocked_between(uuid,uuid)', 'is_member(uuid)', 'can_see(uuid)', 'can_send(uuid)']
   loop
     execute format('revoke execute on function public.%s from public, anon', f);

@@ -6,6 +6,8 @@ import {
   openModal, closeModal, pickPhrase, pickSticker, confirmBox, MASCOT,
 } from './core.js';
 import { EMOJI, emojiImg, emojify, onlyEmoji } from './emoji.js';
+import { scoreUsage } from './score.js';
+import { BATTLE_RE } from './battle.js';
 import { track, metricsLogin, metricsLogout, drawStats, copyStats } from './metrics.js';
 import { wordPanel, wordPanelAsync, drawSaved, setWordSender, refreshWod } from './words.js';
 import { cardHtml, cardEditor, downloadGif } from './card.js';
@@ -153,7 +155,7 @@ async function loadConvs() {
 }
 function drawConvs() {
   $('#convs').innerHTML = S.convs.map((c) => `<a class="citem${c.id === S.cur ? ' on' : ''}" href="#chat/${c.id}"><span class="av">${convAv(c)}</span>
-<span class="cinfo"><b>${esc(convTitle(c))}</b><small>${emojify(esc(preview(c)))}</small></span><span class="cmeta"><small>${c.last_kind ? timeAgo(c.last_message_at) : ''}</small>${c.unread ? `<i class="badge">${c.unread}</i>` : ''}</span></a>`).join('');
+<span class="cinfo"><b>${esc(convTitle(c))}</b><small>${emojify(esc(String(preview(c)).replace(BATTLE_RE, '').trim()))}</small></span><span class="cmeta"><small>${c.last_kind ? timeAgo(c.last_message_at) : ''}</small>${c.unread ? `<i class="badge">${c.unread}</i>` : ''}</span></a>`).join('');
   $('#convEmpty').hidden = S.convs.length > 0;
 }
 function refreshConvsSoon() { clearTimeout(S.refreshT); S.refreshT = setTimeout(loadConvs, 250); }
@@ -166,6 +168,7 @@ function msgHtml(m, prev) {
   if (m.kind === 'sticker') body = `<div class="bst">${stickerSvg(m.sticker_id, true)}</div>`;
   else if (m.kind === 'card') body = `<div class="bcard">${cardHtml(m.body, m.sticker_id)}</div>`;
   else if (m.kind === 'phrase' && st.byId[m.phrase_id]) { const p = st.byId[m.phrase_id]; body = `<div class="bb phr">${esc(p.mn)}<button class="inf" data-inf="${p.id}" aria-label="Утгыг харах">ⓘ</button></div>`; }
+  else if (BATTLE_RE.test(m.body)) { const id = m.body.match(BATTLE_RE)[1]; body = `<div class="bb bt-msg">${emojify(esc(m.body.replace(BATTLE_RE, '').trim()))}<a class="pill hot" href="#game/battle/${esc(id)}">⚔️ Тулаанд орох</a></div>`; }
   else body = onlyEmoji(m.body) ? `<div class="bb big-emj">${emojify(esc(m.body))}</div>` : `<div class="bb">${emojify(esc(m.body))}</div>`;
   return `<div class="m ${mine ? 'r' : 'o'}" data-id="${m.id}" data-s="${m.sender_id || ''}">${!mine && c?.is_group ? `<span class="mav">${prev?.sender_id === m.sender_id ? '' : avatar(S.prof[m.sender_id]?.avatar)}</span>` : ''}
 <div class="mw">${showName ? `<small class="mn">${esc(nameOf(m.sender_id))}</small>` : ''}${body}<small class="mt">${clock(m.created_at)}</small></div></div>`;
@@ -206,6 +209,7 @@ async function sendIn(conv, m) {
   try {
     const row = await S.api.send(conv, m); if (conv === S.cur) appendMsg(row);
     track.sent(m.kind);
+    if (m.kind !== 'sticker' && m.body && !BATTLE_RE.test(m.body)) scoreUsage(m.body, 'chat', m.kind === 'phrase' ? m.phrase_id : null);
     if (m.kind === 'phrase') { S.api.bump('phrase', m.phrase_id); st.use.phrase[m.phrase_id] = (st.use.phrase[m.phrase_id] || 0) + 1; }
     if (m.kind === 'sticker') { S.api.bump('sticker', m.sticker_id); st.use.sticker[m.sticker_id] = (st.use.sticker[m.sticker_id] || 0) + 1; }
     refreshConvsSoon();
@@ -402,7 +406,7 @@ function storyComposer() {
     if (e.target.closest('[data-im]')) { const f = await pickFile(); if (f) { try { toast('Зураг хуулж байна…'); d.image = await S.api.uploadImage(await shrink(f, 1080), 'story'); draw(); } catch (x) { fail(x); } } }
     if (e.target.closest('[data-go]')) {
       if (!ta.value.trim() && !d.phrase && !d.sticker && !d.image) return toast('Текст, зураг эсвэл стикер нэмнэ үү');
-      try { await S.api.createStory({ body: ta.value.trim(), phrase_id: d.phrase?.id, sticker_id: d.sticker, bg: d.bg, image: d.image }); closeModal(); toast('Story нийтлэгдлээ (24 цаг харагдана)'); loadFeed(); } catch (x) { fail(x); }
+      try { const sb_ = ta.value.trim(); await S.api.createStory({ body: sb_, phrase_id: d.phrase?.id, sticker_id: d.sticker, bg: d.bg, image: d.image }); if (sb_ || d.phrase) scoreUsage([sb_, d.phrase?.mn].filter(Boolean).join(' '), 'story', d.phrase?.id); closeModal(); toast('Story нийтлэгдлээ (24 цаг харагдана)'); loadFeed(); } catch (x) { fail(x); }
     }
   });
 }
@@ -429,6 +433,7 @@ function initFeed() {
     try {
       await S.api.createPost({ body, phrase_id: d.phrase?.id, sticker_id: d.sticker, bg: d.bg, image: d.image });
       if (d.phrase) S.api.bump('phrase', d.phrase.id); if (d.sticker) S.api.bump('sticker', d.sticker);
+      if (body || d.phrase) scoreUsage([body, d.phrase?.mn].filter(Boolean).join(' '), 'post', d.phrase?.id);
       ta.value = ''; S.draft = { phrase: null, sticker: null, bg: null, image: null }; drawPostAttach(); $('#postAssist').innerHTML = ''; toast('Нийтлэгдлээ'); loadFeed();
     } catch (x) { fail(x); } finally { $('#postBtn').disabled = false; }
   });
@@ -606,6 +611,18 @@ export function initSocial({ api, MODE, errText, go }) {
   Object.assign(S, { api, mode: MODE, errText, go });
   api.setBrain?.(demoBrain);
   initAuth(); initChat(); initFeed(); initMe();
+}
+export const friendsList = () => S.fd?.friends || [];
+export const meProfile = () => S.me;
+// найз руу шууд мессеж илгээх (тулааны урилга г.м.)
+export async function sendTo(friendId, text) {
+  const id = await S.api.dm(friendId);
+  const row = await S.api.send(id, { kind: 'text', body: text }); if (id === S.cur) appendMsg(row);
+  track.sent('text'); refreshConvsSoon(); return row;
+}
+// текстийг пост болгох (Өдрийн үгийн өгүүлбэр)
+export async function postText(text) {
+  try { await S.api.createPost({ body: text }); scoreUsage(text, 'post'); toast('Нийтлэгдлээ'); return true; } catch (e) { fail(e); return false; }
 }
 export const social = {
   get loggedIn() { return !!S.me; },

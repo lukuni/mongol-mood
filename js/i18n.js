@@ -1,9 +1,10 @@
 // English / Монгол — үндсэн цэс, гарчиг, товчны орчуулга (монгол үг, ерөөл, сорил өөрөө монголоороо үлдэнэ)
 import { $$ } from './core.js';
 import * as settings from './settings.js';
+import { EMO } from './emoji.js';
 
 const T = [
-  ['.tabs a[data-tab=feed], .bnav a[data-tab=feed]', 'Home'], ['.tabs a[data-tab=chat], .bnav a[data-tab=chat]', 'Chat'], ['.tabs a[data-tab=me], .bnav a[data-tab=me]', 'Me'],
+  ['.tabs a[data-tab=feed], .bnav a[data-tab=feed]', 'Home'], ['.tabs a[data-tab=chat], .bnav a[data-tab=chat]', 'Chat'], ['.tabs a[data-tab=game], .bnav a[data-tab=game]', 'Games'], ['.tabs a[data-tab=me], .bnav a[data-tab=me]', 'Me'],
   ['.brand small', 'Mongolian digital language'],
   ['#h-auth', 'Enrich your Mongolian'],
   ['#v-auth .auth-hero .lead', 'While you chat with friends, Little Mongol suggests rare Mongolian words and idioms with similar meanings. Learn one new word every day.'],
@@ -21,7 +22,7 @@ const T = [
   ['#meEdit', 'Edit profile'], ['#likesCard h2', 'My interests'], ['#relCard h2', 'People I talk to'], ['#wordsCard h2', 'Vocabulary progress'],
   ['#statCard h2', 'Test metrics'], ['#statCopy', 'Copy results'], ['#setCard h2', 'Appearance'],
   ['#v-me [data-feedback]', '💬 Feedback'], ['#chPw', '🔑 Change password'], ['#logout', 'Log out'], ['#delAcc', 'Delete account'],
-  ['#h-soril', 'Little Mongol quiz'], ['#v-soril .back', '← Back to chat'],
+  ['#h-soril', 'Little Mongol quiz'], ['#v-soril .back', '← Back to games'],
 ];
 function apply(lang) {
   document.documentElement.lang = lang === 'en' ? 'en' : 'mn';
@@ -33,7 +34,9 @@ function apply(lang) {
       const node = [...el.childNodes].reverse().find((n) => n.nodeType === 3 && n.textContent.trim()) || null;
       if (!node) { if (el.dataset.mn === undefined) el.dataset.mn = el.textContent; el.textContent = lang === 'en' ? en : el.dataset.mn; return; }
       if (el.dataset.mn === undefined) el.dataset.mn = node.textContent;
-      node.textContent = lang === 'en' ? en : el.dataset.mn;
+      // эможи аль хэдийн зураг болсон бол орчуулгаас эможиг хасна (давхардахгүй)
+      const e2 = el.querySelector('img.emj') ? ' ' + en.replace(EMO, '').trim() : en;
+      node.textContent = lang === 'en' ? e2 : el.dataset.mn;
     });
   });
   const b = document.getElementById('langBtn'); if (b) b.textContent = lang === 'en' ? 'Монгол' : 'English';

@@ -37,7 +37,7 @@ export function timeAgo(iso) {
 export const clock = (iso) => { const d = new Date(iso); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 // анхны (bm-happy) эсвэл танихгүй аватарыг Бяцхан Монголын нүүрээр харуулна
 export const MASCOT = '/stickers/bm/mascot.webp';
-export const avatar = (id) => (typeof id === 'string' && id.startsWith('img:') && safeImg(id.slice(4))) ? `<img class="stimg av-img photo" src="${esc(id.slice(4))}" alt="" loading="lazy">` : (!id || id === 'bm-happy' || !STICKERS[id]) ? `<img class="stimg av-img" src="${MASCOT}" alt="" loading="lazy">` : stickerSvg(id, false);
+export const avatar = (id) => (typeof id === 'string' && id.startsWith('img:') && safeImg(id.slice(4))) ? `<img class="stimg av-img photo" src="${esc(id.slice(4))}" alt="" loading="lazy">` : (!id || id === 'bm-happy' || !STICKERS[id]) ? `<img class="stimg av-img" src="${MASCOT}" alt="" loading="lazy">` : stickerSvg(id, false, true);
 export const VISIBLE_PACKS = PACKS.filter((p) => !p.hidden);
 export const BG = { teal: '#1f7f73', orange: '#d9582c', gold: '#c9921f', purple: '#6a3f95', blue: '#2b5fa8', deep: '#0f2a2e' };
 export const BG_KEYS = [null, ...Object.keys(BG)];

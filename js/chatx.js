@@ -31,11 +31,11 @@ export function proverbPanel({ send }) {
   let cat = PC[0];
   const m = openModal(`<div class="m-h"><b>🦉 Зүйр үг</b><button class="x" data-close aria-label="Хаах">✕</button></div>
 <div class="sr-topics pv-cats">${PC.map((c) => `<button type="button" class="cat" data-c="${c}">${c}</button>`).join('')}</div><div class="pv-list"></div>
-<p class="mute pv-note">⚠ тэмдэгтэй зүйр үгийн тайлбарыг мэргэжилтнээр хянуулж байна.</p>`, { cls: 'wide', layer: 2 });
+<p class="mute pv-note">⚠️ тэмдэгтэй зүйр үгийн тайлбарыг мэргэжилтнээр хянуулж байна.</p>`, { cls: 'wide', layer: 2 });
   const draw = () => {
     m.querySelectorAll('[data-c]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.c === cat));
     const list = st.P.filter((p) => p.cat === 'prov' && (p.pc || 'Ухаан') === cat);
-    m.querySelector('.pv-list').innerHTML = list.map((p) => `<button class="pv" data-p="${p.id}"><b>${esc(p.mn)}${p.review ? ' <i title="Тайлбарыг хянах">⚠</i>' : ''}</b><small>${esc(p.use)}</small></button>`).join('') || '<p class="empty">Алга</p>';
+    m.querySelector('.pv-list').innerHTML = list.map((p) => `<button class="pv" data-p="${p.id}"><b>${esc(p.mn)}${p.review ? ' <i title="Тайлбарыг хянах">⚠️</i>' : ''}</b><small>${esc(p.use)}</small></button>`).join('') || '<p class="empty">Алга</p>';
   };
   m.addEventListener('click', (e) => {
     const c = e.target.closest('[data-c]'); if (c) { cat = c.dataset.c; draw(); }
@@ -46,7 +46,7 @@ export function proverbPanel({ send }) {
 
 /* ---------- чатын Өнгө ---------- */
 export const CHAT_BG = [
-  { id: '', name: 'Энгийн' }, { id: 'night', name: '🌌 Одтой шөнө' }, { id: 'steppe', name: '⛰ Тал нутаг' },
+  { id: '', name: 'Энгийн' }, { id: 'night', name: '🌌 Одтой шөнө' }, { id: 'steppe', name: '⛰️ Тал нутаг' },
   { id: 'snow', name: '❄️ Өвөл' }, { id: 'gold', name: '🌅 Наран' }, { id: 'ger', name: '🛖 Гэр' },
 ];
 export const chatBg = (conv) => (settings.get().chatbg || {})[conv] || '';

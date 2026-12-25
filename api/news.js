@@ -1,7 +1,7 @@
 // Vercel Function: Монголын мэдээний товч жагсаалт (RSS).
-// Анхдагч эх сурвалж — Google News (монгол хэлээр, «Монгол» хайлт). Өөр RSS ашиглах бол
+// Анхдагч эх сурвалж — iKon.mn (монгол хэлээрх шинэ мэдээ). Өөр RSS нэмэх бол
 // Vercel → Environment Variables → NEWS_FEEDS = https://...rss,https://...rss (таслалаар) гэж тохируулна.
-const DEF = ['https://news.google.com/rss/search?q=%D0%9C%D0%BE%D0%BD%D0%B3%D0%BE%D0%BB&hl=mn&gl=MN&ceid=MN:mn'];
+const DEF = ['https://ikon.mn/rss'];
 const ent = (s) => String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, '')
   .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, ' ').trim();
 const tag = (x, t) => { const m = x.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`, 'i')); return m ? ent(m[1]) : ''; };

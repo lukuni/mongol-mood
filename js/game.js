@@ -44,15 +44,37 @@ async function hub() {
   const d = dState(); const ms = uidNow() ? mState() : null; const g = game();
   const dTxt = !d ? 'Өнөөдрийн 4 шинэ үг хүлээж байна' : d.fin ? '✓ Өнөөдөр биелсэн' : `${d.qDone ? 'Асуулт ✓ · ' : ''}${d.sent ? 'Өгүүлбэр ✓' : 'Үргэлжлүүлэх'}`;
   const card = (n, k, href, title, txt, img, extra = '') => `<a class="gm-card gc-${k}" href="${href}"><span class="gc-no">${n}</span><img src="${bm(img)}" alt="" width="64" height="64"><span class="gc-b"><b>${title}</b><small>${txt}</small>${extra}</span><span class="gc-p">${K[k].ic} ${myStats().p[k]}<small>${K[k].name} оноо</small></span></a>`;
+  const dDone = !!d?.fin, mDone = ms ? ms.done.length : 0, mAll = ms ? ms.ids.length : 3;
+  const S = gerState(); const gn = (S.built || []).length, gDone = S.used && gn >= 14;
+  const dot = (ok, t) => `<span class="lv-dot${ok ? ' ok' : ''}">${ok ? '✓' : '○'} ${t}</span>`;
   body().innerHTML = `${hero()}${seg()}
-${gerCard()}
-<h2 class="gm-h">Өдөр бүрийн тоглоом</h2>
-<div class="gm-cards">
+<section class="lv-map" aria-label="Тоглоомын үеүүд">
+<div class="lv lv1${dDone && mDone >= mAll ? ' done' : ''}">
+  <div class="lv-node" aria-hidden="true"><b>1</b></div>
+  <div class="lv-box">
+    <header class="lv-h"><small>1-р үе</small><h2>📚 Үгийн тоглоом</h2><p>Өдөр бүр 4 тоглоомоор шинэ үг сурч, мэдлэгээ шалгаж, найзтайгаа өрсөлдөөрэй.</p>
+    <div class="lv-today"><b>Өнөөдөр:</b>${dot(dDone, 'Өдрийн үг')}${dot(ms && mDone >= mAll, `Даалгавар ${mDone}/${mAll}`)}</div></header>
+    <div class="gm-cards">
 ${card('01', 'learn', '#game/daily', 'Өдрийн үг', dTxt, 'scroll', g.dstreak > 1 ? `<em class="gc-tag">🔥 ${g.dstreak} өдөр дараалан</em>` : '')}
 ${card('02', 'know', '#game/quiz', 'Үгийн сорил', 'Утга, ижил ба эсрэг утга, зөв хэрэглээ, зүйр үг', 'grandpa', g.best ? `<em class="gc-tag">Шилдэг дүн ${g.best}/10</em>` : '')}
 ${card('03', 'battle', '#game/battle', 'Үгийн тулаан', 'Найзтайгаа ижил даалгавар хугацаатай гүйцэтгэ', 'warrior', '<em class="gc-tag" id="gcBattle" hidden></em>')}
 ${card('04', 'use', '#game/mission', 'Үгийн хэрэглээ', ms ? `Өнөөдрийн даалгавар ${ms.done.length}/${ms.ids.length}` : 'Сурсан үгээ чат, пост, story-доо хэрэглэ', 'phone')}
+    </div>
+  </div>
 </div>
+<div class="lv-step" aria-hidden="true"><span>🐎</span></div>
+<div class="lv lv2${gDone ? ' done' : ''}">
+  <div class="lv-node" aria-hidden="true"><b>2</b></div>
+  <div class="lv-box">
+    <header class="lv-h"><small>2-р үе</small><h2>🏠 Монгол гэр</h2><p>Сурсан үгээрээ морио уралдуулж зоос цуглуулаад, гэрээ барих дарааллаар нь өөрөө бариарай.</p></header>
+    ${gerCard()}
+  </div>
+</div>
+<div class="lv lv3 locked">
+  <div class="lv-node" aria-hidden="true"><b>3</b></div>
+  <div class="lv-box"><header class="lv-h"><small>3-р үе</small><h2>🔒 Тун удахгүй…</h2><p>Дараагийн адал явдал бэлтгэгдэж байна.</p></header></div>
+</div>
+</section>
 <a class="gm-link" href="#soril"><img src="${bm('grandma')}" alt="" width="44" height="44"><span><b>Бяцхан Монголын сорил</b><small>Эмээ, өвөөгийн хэлсэн өгүүлбэрийг ойлгож, зөв хариулж чадах уу?</small></span><i>›</i></a>
 <details class="gm-how"><summary>Оноо хэрхэн цуглуулах вэ?</summary>
 <p>Хүн бүр өөр давуу талтай: зарим нь үгийн сан арвин, зарим нь өрсөлдөхдөө сайн, зарим нь өдөр тутамдаа үгээ сайн хэрэглэдэг. Тиймээс оноо 4 төрөлтэй, тэргүүлэгчдийг төрөл бүрээр харна.</p>
@@ -67,12 +89,12 @@ ${card('04', 'use', '#game/mission', 'Үгийн хэрэглээ', ms ? `Өнө
   battleBadge().then((n) => { const e = $('#gcBattle'); if (e && n) { e.hidden = false; e.textContent = `⚔️ ${n} тулаан таныг хүлээж байна`; } }).catch(() => {});
 }
 
-// 1-р үе: Монгол гэр (онцлох карт)
+// 2-р үе: Монгол гэр (онцлох карт)
 function gerCard() {
   const S = gerState(); const n = (S.built || []).length; const c = Math.max(0, (S.coin?.e || 0) - (S.coin?.s || 0));
   const mini = '<svg viewBox="0 0 120 90" aria-hidden="true"><rect width="120" height="90" rx="14" fill="#8ecdf2"/><path d="M0 62Q60 50 120 60v30H0Z" fill="#86b954"/><path d="M22 70V50l38-20 38 20v20Z" fill="#fff8e8" stroke="#6b4527" stroke-width="2.5"/><path d="M22 50l38-20 38 20q-38 10-76 0Z" fill="#eadbb8" stroke="#6b4527" stroke-width="2.5"/><path d="M22 58q38 8 76 0" stroke="#2458a6" stroke-width="3" fill="none"/><path d="M53 70V56h14v14Z" fill="#c4502f" stroke="#5a1f10" stroke-width="2"/><circle cx="60" cy="24" r="5" fill="#eee" class="smoke"/></svg>';
   const st = S.used && n >= 14 ? '✅ Бүрэн давсан' : n ? `🏠 ${n}/14 бэлэн · 🪙 ${c} зоос` : 'Шинэ';
-  return `<a class="ger-card" href="#game/ger">${mini}<span class="gc-b"><small>1-р үе · Эхний ээлж</small><b>Монгол гэр</b><span>🏇 Үгийн уралдаанд морио уралдуулж зоос цуглуулаад, тэр зоосоороо гэрийнхээ хана, тооно, унь, эд хогшлоо худалдаж аваарай.</span><em>${st}</em></span><span class="btn">${n ? 'Үргэлжлүүлэх' : 'Тоглох'} ›</span></a>`;
+  return `<a class="ger-card" href="#game/ger">${mini}<span class="gc-b"><span>🏇 Үгийн уралдаанд түрүүлж, зоосоороо хана, тооно, унь, эд хогшлоо аваарай.</span><em>${st}</em></span><span class="btn">${n ? 'Үргэлжлүүлэх' : 'Тоглох'} ›</span></a>`;
 }
 
 /* ---------- 01 Өдрийн үг ---------- */

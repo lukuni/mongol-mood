@@ -266,6 +266,13 @@ export const EN = {
   'Өнөөдрийн AI хүсэлтийн хязгаар дууслаа. Маргааш дахин оролдоно уу.': 'Today’s AI request limit is used up. Try again tomorrow.', 'AI түр завгүй байна. Хэдэн секундийн дараа дахин оролдоно уу.': 'The AI is busy. Try again in a few seconds.',
   'AI хариулж чадсангүй. Дахин оролдоно уу.': 'The AI could not answer. Please try again.', 'AI удаан хариулсангүй. Дахин оролдоно уу.': 'The AI took too long. Please try again.',
   'AI туслах Supabase холбогдсон үед ажиллана.': 'The AI helper works when Supabase is connected.', 'Хэт олон оролдлого хийлээ. Түр хүлээгээд дахин оролдоно уу.': 'Too many attempts. Please wait and try again.',
+  // level path
+  '#-р үе': 'Level #', 'Тоглоомын үеүүд': 'Game levels', 'Өнөөдөр:': 'Today:', 'Даалгавар #/#': 'Missions #/#', 'Тун удахгүй…': 'Coming soon…', '🔒 Тун удахгүй…': '🔒 Coming soon…',
+  'Дараагийн адал явдал бэлтгэгдэж байна.': 'The next adventure is being prepared.',
+  'Өдөр бүр 4 тоглоомоор шинэ үг сурч, мэдлэгээ шалгаж, найзтайгаа өрсөлдөөрэй.': 'Every day, learn new words, test your knowledge and compete with friends in 4 games.',
+  'Сурсан үгээрээ морио уралдуулж зоос цуглуулаад, гэрээ барих дарааллаар нь өөрөө бариарай.': 'Race your horse with the words you learned, collect coins and build your ger in the right order yourself.',
+  'Үгийн уралдаанд түрүүлж, зоосоороо хана, тооно, унь, эд хогшлоо аваарай.': 'Win the Word race and buy walls, the crown, roof poles and furniture with your coins.',
+  '✅ #-р үе бүрэн давлаа! Удахгүй #-р үе нэмэгдэнэ.': '✅ Level # complete! Level # is coming soon.',
   // phrase categories, misc
   '+# хэрэглээний оноо': '+# usage points', 'Чатад': 'In chat', 'Зүйр үг ·': 'Proverb ·', 'Хэлц үг ·': 'Idiom ·', '— Ээж': '— Mum',
   'Сурлага, ажил': 'Study & work', 'Төрсөн өдөр, амжилт': 'Birthday & success', 'Аян зам': 'Travel', 'Хурим': 'Wedding', 'Цагаан сар': 'Lunar New Year', 'Шинэ гэр': 'New home',

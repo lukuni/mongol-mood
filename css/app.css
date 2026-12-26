@@ -956,3 +956,41 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 /* хоч, бүлгийн нэр */
 .pill.sm{padding:4px 10px;min-height:30px;font-size:calc(12.5px * var(--fs))}
 #meRel .urow .pill.sm{margin-left:auto;margin-right:6px}
+/* ---------- тоглоомын үеүүд (level path) ---------- */
+.lv-map{position:relative;margin:18px 0 8px;display:flex;flex-direction:column;gap:0}
+.lv{position:relative;display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:start}
+.lv::before{content:"";position:absolute;left:27px;top:52px;bottom:-14px;border-left:4px dotted color-mix(in srgb,var(--gold) 70%,transparent)}
+.lv.lv3::before{display:none}
+.lv-node{position:relative;z-index:1;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(160deg,#ffd77a,#e7a93a);border:4px solid #fff;box-shadow:0 4px 0 #b9771f,0 8px 18px #0003}
+.lv-node b{font:900 calc(24px * var(--fs)) Montserrat,sans-serif;color:#5a3410}
+.lv1 .lv-node{background:linear-gradient(160deg,#9fd0ff,#4f8fe0);box-shadow:0 4px 0 #2d5ea8,0 8px 18px #0003}.lv1 .lv-node b{color:#fff}
+.lv2 .lv-node{background:linear-gradient(160deg,#ffcf8a,#e8803c);box-shadow:0 4px 0 #a84e1c,0 8px 18px #0003}.lv2 .lv-node b{color:#fff}
+.lv3 .lv-node{background:linear-gradient(160deg,#d7dbe0,#a7aeb7);box-shadow:0 4px 0 #7c838c,0 8px 18px #0002}.lv3 .lv-node b{color:#fff}
+.lv.done .lv-node::after{content:"✓";position:absolute;right:-6px;bottom:-4px;width:24px;height:24px;border-radius:50%;background:#2fa56b;color:#fff;font:800 14px/24px Inter,sans-serif;text-align:center;border:2px solid #fff}
+.lv-box{min-width:0;background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:24px;padding:16px 16px 6px;box-shadow:0 6px 20px #0000001a;backdrop-filter:blur(6px)}
+.lv1 .lv-box{border-top:5px solid #4f8fe0}.lv2 .lv-box{border-top:5px solid #e8803c;padding-bottom:16px}
+.lv3 .lv-box{opacity:.7;border-style:dashed;padding-bottom:14px}
+.lv-h small{display:inline-block;font:800 calc(12px * var(--fs)) Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.lv-h h2{margin:2px 0 4px;font:800 calc(21px * var(--fs))/1.2 Montserrat,sans-serif}
+.lv-h p{margin:0 0 10px;color:var(--mute);font-size:calc(14px * var(--fs));line-height:1.45}
+.lv-today{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 6px;font-size:calc(13px * var(--fs))}
+.lv-today b{margin-right:2px}
+.lv-dot{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-weight:600;background:var(--card2)}
+.lv-dot.ok{border-color:#2fa56b;color:#1f8a55;background:color-mix(in srgb,#2fa56b 12%,var(--card))}
+.lv-box .gm-cards{margin:8px 0 10px}
+.lv-box .ger-card{margin:0}
+.lv-step{height:30px;margin-left:15px;position:relative;z-index:1}
+.lv-step span{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--card);border:2px solid var(--gold);font-size:16px;animation:lvTrot 2.4s ease-in-out infinite}
+@keyframes lvTrot{50%{transform:translateY(-4px) rotate(-6deg)}}
+.lv3{margin-top:14px}
+@media(max-width:640px){
+  .lv{grid-template-columns:40px 1fr;gap:8px}
+  .lv::before{left:19px;top:40px}
+  .lv-node{width:40px;height:40px;border-width:3px}.lv-node b{font-size:calc(18px * var(--fs))}
+  .lv-step{margin-left:6px}
+  .lv-box{padding:12px 12px 4px;border-radius:20px}
+  .lv-box .ger-card{grid-template-columns:84px 1fr}
+  .lv-box .ger-card>svg{width:84px;height:64px}
+  .lv-box .ger-card .btn{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){.lv-step span{animation:none}}

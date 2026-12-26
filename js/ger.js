@@ -1,4 +1,4 @@
-// 1-р үе: МОНГОЛ ГЭР — «Үгийн уралдаан»-д морио уралдуулж зоос цуглуулаад,
+// 2-р үе: МОНГОЛ ГЭР — «Үгийн уралдаан»-д морио уралдуулж зоос цуглуулаад,
 // тэр зоосоороо гэрийнхээ хэсгүүд (шал, хана, тооно…) болон эд хогшлоо (авдар, ор, зуух…) худалдаж авч гэрээ бүтээнэ.
 // Уралдааны асуулт: Demo 20 хэлц, 20 зүйр үг + ойролцоо үг. Гэрийн зургийг Mongol_Mood_level1 загвараас авав.
 import { $, esc, toast, share, canShare, copy, norm } from './core.js';
@@ -92,13 +92,13 @@ function interior(built) {
   return insideSvg(items);
 }
 
-/* ---------- 1-р үеийн нүүр: гэр + дэлгүүр ---------- */
+/* ---------- 2-р үеийн нүүр: гэр + дэлгүүр ---------- */
 function home(msg) {
   const S = S8(); const c = coins(); const pd = partsDone(); const total = SHOP.length; const n = S.built.length;
   const inside = pd === G.length && V.view !== 'out';
   const nextPart = SHOP.find((x) => x.kind === 'part' && !S.built.includes(x.id));
   V.el.innerHTML = `<div class="gm-hero ger-head"><a class="back" href="#game">← Тоглоом</a>
-<div class="gm-hrow"><div class="gm-hi"><h1 id="h-game">1-р үе · Монгол гэр</h1><p class="gm-title"><span class="gm-badge">🏠 ${n}/${total}</span><small>Уралдаанд түрүүлж зоос цуглуулаад гэрээ бүтээгээрэй!</small></p>
+<div class="gm-hrow"><div class="gm-hi"><h1 id="h-game">2-р үе · Монгол гэр</h1><p class="gm-title"><span class="gm-badge">🏠 ${n}/${total}</span><small>Уралдаанд түрүүлж зоос цуглуулаад гэрээ бүтээгээрэй!</small></p>
 <div class="gm-bar"><i style="width:${Math.round((n / total) * 100)}%"></i></div></div>
 <div class="ger-coins" aria-label="Зоос"><b>🪙 ${c}</b><small>зоос</small></div></div></div>
 <div class="gm-sec ger">
@@ -107,7 +107,7 @@ ${pd === G.length ? `<div class="ger-tog" role="group" aria-label="Харах"><
 <div class="ger-say"><img src="${grandma}" alt="" width="52" height="52"><p role="status">${msg || (allDone() ? '«Гэр маань бүрэн бүтэн боллоо! Одоо сурсан хэллэгээ найздаа бичээрэй.»' : n === 0 ? '«Миний хүү, шинэ бууцандаа гэр барья. Морио уралдуулж зоос цуглуулаад, гэрийн хэсгүүдийг <b>барих дарааллаар нь</b> өөрөө сонгоорой. Буруу сонговол зоос үрэгдэнэ шүү!»' : nextPart ? `«Гэрээ барих дарааллаар нь <b>өөрөө</b> сонгоорой. Буруу сонговол зоос чинь үрэгдэнэ шүү!»` : '«Гэр бослоо! Одоо дотор нь тохижуулъя.»')}</p></div>
 <button type="button" class="ger-race-btn" data-g8="race"><span>🏇</span><b>Үгийн уралдаан</b><small>Зөв хариулт бүр морийг тань урагшлуулна · зөв бүр +${COIN.right} 🪙 · 1-р байр +${COIN.place[0]} 🪙</small></button>
 ${S.task && !S.used ? '<p class="gm-note">🎯 <b>Даалгавар:</b> уралдаанд сурсан хэллэгээсээ нэгийг найздаа чатаар бичээрэй — +50 хэрэглээний оноо. <a href="#chat">Чат руу ›</a></p>' : ''}
-${S.used && allDone() ? '<p class="gm-note">✅ 1-р үе бүрэн давлаа! Удахгүй 2-р үе нэмэгдэнэ.</p>' : ''}
+${S.used && allDone() ? '<p class="gm-note">✅ 2-р үе бүрэн давлаа! Удахгүй 3-р үе нэмэгдэнэ.</p>' : ''}
 <h3 class="gm-h">🛒 Гэрийн дэлгүүр</h3>
 <div class="ger-shop">${shopOrder().map((x) => {
     const own = S.built.includes(x.id);
@@ -228,13 +228,13 @@ export async function gerShow(el, ctx, arg) {
   if (arg === 'race') return race();
   home();
 }
-// чатад хэрэглэсэн үед 1-р үеийн даалгаврыг шалгах (game.js-ээс дуудна)
+// чатад хэрэглэсэн үед 2-р үеийн даалгаврыг шалгах (game.js-ээс дуудна)
 export function gerTaskCheck(found, exprId) {
   const S = S8(); if (!S.task || S.used || !found.length) return 0;
   const ids = new Set(gerExprs().map((x) => exprId(x.t)).filter(Boolean));
   if (!found.some((f) => ids.has(f.id))) return 0;
   S.used = true; saveGame();
   const n = addPoints('use', 50);
-  setTimeout(() => { toast('🎉 Сурсан хэллэгээ хэрэглэлээ! 1-р үеийн даалгавар биеллээ · +50 хэрэглээний оноо'); party(); }, 2200);
+  setTimeout(() => { toast('🎉 Сурсан хэллэгээ хэрэглэлээ! 2-р үеийн даалгавар биеллээ · +50 хэрэглээний оноо'); party(); }, 2200);
   return n;
 }

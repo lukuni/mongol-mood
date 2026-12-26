@@ -139,7 +139,7 @@ export function wordAltsFor(text) {
     }
     if (found || (syn && syn.end >= words[end].index)) {
       const items = [];
-      if (syn && (!found || syn.start === found.start)) syn.alts.forEach((a) => items.push({ type: syn.type, t: a.t, g: a.note || syn.note || '' }));
+      if (syn && (!found || syn.start === found.start)) syn.alts.forEach((a) => items.push({ type: syn.type, t: a.t, g: a.note || '' }));
       if (found) {
         found.items.filter((x) => x.type === 'rare').forEach((x) => items.push({ type: 'rare', t: x.item.w, g: x.item.g, pos: x.item.pos, item: x.item }));
         found.items.filter((x) => x.type === 'idiom').forEach((x) => items.push({ type: x.item.z ? 'zuir' : 'idiom', t: x.item.t, g: x.item.m, item: x.item }));
@@ -147,7 +147,7 @@ export function wordAltsFor(text) {
       const base = found || syn;
       const typedN = norm(raw.slice(base.start, base.end));
       const uniq = items.filter((x, i) => norm(x.t) !== typedN && items.findIndex((y) => y.t === x.t) === i);
-      if (uniq.length) return { start: base.start, end: base.end, word: raw.slice(base.start, base.end), items: uniq.slice(0, 10) };
+      if (uniq.length) return { start: base.start, end: base.end, word: raw.slice(base.start, base.end), items: uniq.slice(0, 16) };
     }
   }
   return null;

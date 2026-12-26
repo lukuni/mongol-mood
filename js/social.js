@@ -107,7 +107,7 @@ function assist(input, box, { onPhrase, replyCtx }) {
       const t0 = alt.items[0].type, chipT = ['syn', 'hon', 'loan'], one = inChat && talkFor(v) ? ' one' : '';
       h += alt.items.every((a) => chipT.includes(a.type))
         // ойролцоо үг: жижиг товчнууд (7–8 үг нэг дор харагдана)
-        ? `<div class="alts chips${one}" role="list" aria-label="«${esc(alt.word)}» гэдгийн оронд"><span class="a-lab">«${esc(alt.word)}» → ${ALT_LAB[t0] || 'Санал'}:</span>` + alt.items.slice(0, 8).map((a, i) => `<button type="button" class="wchip ${a.type}" data-alt="${i}" role="listitem"${a.g ? ` title="${esc(a.g)}"` : ''}>${esc(a.t)}${a.g && a.type === 'hon' ? `<small>${esc(a.g.split(' — ')[0])}</small>` : ''}</button>`).join('') + '</div>'
+        ? `<div class="alts chips${one}" role="list" aria-label="«${esc(alt.word)}» гэдгийн оронд"><span class="a-lab">«${esc(alt.word)}» → ${ALT_LAB[t0] || 'Санал'}:</span>` + alt.items.slice(0, 14).map((a, i) => `<button type="button" class="wchip ${a.type}" data-alt="${i}" role="listitem"${a.g ? ` title="${esc(a.g)}"` : ''}>${esc(a.t)}${a.g ? `<small>${esc(a.g.split(' — ')[0])}</small>` : ''}</button>`).join('') + '</div>'
         : `<div class="alts" role="list" aria-label="«${esc(alt.word)}» гэдгийн оронд">` + alt.items.map((a, i) => `<button type="button" class="wcard alt ${a.type}" data-alt="${i}" role="listitem"><small>${ALT_LAB[a.type] || 'Санал'}${a.type === 'rare' || a.type === 'idiom' || a.type === 'zuir' ? ' · «' + esc(alt.word) + '»' : ''}</small><b>${esc(a.t)}</b>${a.g ? `<span>${esc(a.g)}</span>` : ''}</button>`).join('') + '</div>';
       const w = alt.word.toLowerCase(); clearTimeout(box._st);
       if (box._lw !== w) box._st = setTimeout(() => { if (box._alt && box._alt.word.toLowerCase() === w && box._lw !== w) { box._lw = w; track.shown(); } }, 900);
@@ -136,7 +136,7 @@ function assist(input, box, { onPhrase, replyCtx }) {
         pos = input.value.length;
       } else { input.value = input.value.slice(0, al.start) + a.t + input.value.slice(al.end); pos = al.start + a.t.length; }
       track.picked(); S.api.bump('word', a.t); st.use.word[a.t] = (st.use.word[a.t] || 0) + 1;
-      if (a.g && (a.type === 'rare' || a.type === 'idiom' || a.type === 'zuir' || a.type === 'hon')) toast(`${a.t} — ${a.g}`);
+      if (a.g) toast(`${a.t} — ${a.g}`); // тайлбартай үг сонгоход утгыг нь харуулна
       input.focus(); input.setSelectionRange?.(pos, pos); box._lw = a.t.toLowerCase(); draw();
     } else if (b.dataset.s) onPhrase({ sticker: b.dataset.s });
     else if (b.dataset.rw !== undefined) { input.value = box._ai.rewrites[+b.dataset.rw].text; input.focus(); track.picked(); S.api.bump('word', 'ai-rewrite'); draw(); }

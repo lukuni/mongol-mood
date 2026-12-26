@@ -11,7 +11,7 @@ import { BATTLE_RE } from './battle.js';
 import { track, metricsLogin, metricsLogout, drawStats, copyStats } from './metrics.js';
 import { wordPanel, wordPanelAsync, drawSaved, setWordSender, refreshWod } from './words.js';
 import { cardHtml, cardEditor, downloadGif } from './card.js';
-import { trendPanel, proverbPanel, bgPanel, chatBg, nicePanel } from './chatx.js';
+import { trendPanel, proverbPanel, bgPanel, chatThemeOf, applyChatTheme, chatBgName, nicePanel } from './chatx.js';
 import { pickFile, shrink, safeImg } from './media.js';
 import * as settings from './settings.js';
 
@@ -85,7 +85,11 @@ function assist(input, box, { onPhrase, replyCtx }) {
     if (alt && box.id === 'tAssist' && ['Ахмад', 'Гэр бүл'].includes(relOf(curPartner()?.id))) alt.items.sort((a, b) => (b.type === 'hon') - (a.type === 'hon'));
     let h = '';
     if (alt) {
-      h += `<div class="alts" role="list" aria-label="«${esc(alt.word)}» гэдгийн оронд">` + alt.items.map((a, i) => `<button type="button" class="wcard alt ${a.type}" data-alt="${i}" role="listitem"><small>${ALT_LAB[a.type] || 'Санал'}${a.type === 'rare' || a.type === 'idiom' || a.type === 'zuir' ? ' · «' + esc(alt.word) + '»' : ''}</small><b>${esc(a.t)}</b>${a.g ? `<span>${esc(a.g)}</span>` : ''}</button>`).join('') + '</div>';
+      const t0 = alt.items[0].type, chipT = ['syn', 'hon', 'loan'];
+      h += alt.items.every((a) => chipT.includes(a.type))
+        // ойролцоо үг: жижиг товчнууд (7–8 үг нэг дор харагдана)
+        ? `<div class="alts chips" role="list" aria-label="«${esc(alt.word)}» гэдгийн оронд"><span class="a-lab">«${esc(alt.word)}» → ${ALT_LAB[t0] || 'Санал'}:</span>` + alt.items.slice(0, 8).map((a, i) => `<button type="button" class="wchip ${a.type}" data-alt="${i}" role="listitem"${a.g ? ` title="${esc(a.g)}"` : ''}>${esc(a.t)}${a.g && a.type === 'hon' ? `<small>${esc(a.g.split(' — ')[0])}</small>` : ''}</button>`).join('') + '</div>'
+        : `<div class="alts" role="list" aria-label="«${esc(alt.word)}» гэдгийн оронд">` + alt.items.map((a, i) => `<button type="button" class="wcard alt ${a.type}" data-alt="${i}" role="listitem"><small>${ALT_LAB[a.type] || 'Санал'}${a.type === 'rare' || a.type === 'idiom' || a.type === 'zuir' ? ' · «' + esc(alt.word) + '»' : ''}</small><b>${esc(a.t)}</b>${a.g ? `<span>${esc(a.g)}</span>` : ''}</button>`).join('') + '</div>';
       const w = alt.word.toLowerCase(); clearTimeout(box._st);
       if (box._lw !== w) box._st = setTimeout(() => { if (box._alt && box._alt.word.toLowerCase() === w && box._lw !== w) { box._lw = w; track.shown(); } }, 900);
     }
@@ -104,7 +108,7 @@ function assist(input, box, { onPhrase, replyCtx }) {
         pos = input.value.length;
       } else { input.value = input.value.slice(0, al.start) + a.t + input.value.slice(al.end); pos = al.start + a.t.length; }
       track.picked(); S.api.bump('word', a.t); st.use.word[a.t] = (st.use.word[a.t] || 0) + 1;
-      if (a.g && (a.type === 'rare' || a.type === 'idiom' || a.type === 'zuir')) toast(`${a.t} — ${a.g}`);
+      if (a.g && (a.type === 'rare' || a.type === 'idiom' || a.type === 'zuir' || a.type === 'hon')) toast(`${a.t} — ${a.g}`);
       input.focus(); input.setSelectionRange?.(pos, pos); box._lw = a.t.toLowerCase(); draw();
     } else if (b.dataset.s) onPhrase({ sticker: b.dataset.s });
     else if (b.dataset.rw !== undefined) { input.value = box._ai.rewrites[+b.dataset.rw].text; input.focus(); track.picked(); S.api.bump('word', 'ai-rewrite'); draw(); }
@@ -161,6 +165,7 @@ function preview(c) {
 async function loadConvs() {
   try { S.convs = await S.api.conversations(); } catch (e) { fail(e); return; }
   S.convs.forEach((c) => remember(c.members));
+  const cc = S.cur && S.convs.find((x) => x.id === S.cur); if (cc) applyChatTheme($('#tMsgs'), chatThemeOf(cc));
   drawConvs(); badges();
 }
 function drawConvs() {
@@ -206,7 +211,7 @@ async function openConv(id) {
   $('#tAv').innerHTML = convAv(c); $('#tName').textContent = convTitle(c);
   const oth = !c.is_group && c.members.find((m) => m.id !== S.me.id);
   $('#tSub').textContent = c.is_group ? `${c.members.length} гишүүн` : '@' + (oth?.username || '') + (relOf(oth?.id) ? ' · ' + relOf(oth.id) : '');
-  $('#tMsgs').dataset.bg = chatBg(id);
+  applyChatTheme($('#tMsgs'), chatThemeOf(c));
   $('#tMsgs').innerHTML = '<p class="t-hint">Ачаалж байна…</p>';
   try { S.msgs = await S.api.messages(id); } catch (e) { fail(e); S.msgs = []; }
   S.seen = new Set(S.msgs.map((m) => m.id)); drawMsgs();
@@ -219,7 +224,7 @@ async function sendIn(conv, m) {
   try {
     const row = await S.api.send(conv, m); if (conv === S.cur) appendMsg(row);
     track.sent(m.kind);
-    if (m.kind !== 'sticker' && m.body && !BATTLE_RE.test(m.body)) scoreUsage(m.body, 'chat', m.kind === 'phrase' ? m.phrase_id : null);
+    if (!m.notice && m.kind !== 'sticker' && m.body && !BATTLE_RE.test(m.body)) scoreUsage(m.body, 'chat', m.kind === 'phrase' ? m.phrase_id : null);
     if (m.kind === 'phrase') { S.api.bump('phrase', m.phrase_id); st.use.phrase[m.phrase_id] = (st.use.phrase[m.phrase_id] || 0) + 1; }
     if (m.kind === 'sticker') { S.api.bump('sticker', m.sticker_id); st.use.sticker[m.sticker_id] = (st.use.sticker[m.sticker_id] || 0) + 1; }
     refreshConvsSoon();
@@ -236,15 +241,27 @@ function sendFromThread({ text, phrase, sticker, card }) {
   }
   $('#tQ').value = ''; tAssistDraw?.(); $('#tTrayWrap').hidden = true; $('#tStk').setAttribute('aria-expanded', 'false');
 }
+// чатын загвар: серверт хадгалж (бүх гишүүнд), чадахгүй бол зөвхөн энэ төхөөрөмж дээр
+function themeModal(c) {
+  bgPanel(c, async (id) => {
+    const prev = chatThemeOf(c);
+    applyChatTheme($('#tMsgs'), id);
+    try {
+      await S.api.setConvTheme(c.id, id || null); c.theme = id || null;
+      if (prev !== id) sendIn(c.id, { kind: 'text', body: `🎨 Чатын загварыг «${chatBgName(id)}» болголоо`, notice: true });
+    } catch { toast('Загвар зөвхөн таны дэлгэц дээр солигдлоо'); }
+  }, { shared: !!S.api.setConvTheme });
+}
 function threadMenu() {
   const c = S.convs.find((x) => x.id === S.cur); if (!c) return;
   const other = !c.is_group && c.members.find((m) => m.id !== S.me.id);
   const m = openModal(`<div class="m-h"><b>${esc(convTitle(c))}</b><button class="x" data-close aria-label="Хаах">✕</button></div>
 <div class="ulist">${c.members.map((p) => userRow(p, p.id === S.me.id ? '<small>Та</small>' : '')).join('')}</div>
-<div class="m-acts">${c.is_group ? '<button class="pill" data-a="add">+ Гишүүн нэмэх</button><button class="pill danger" data-a="leave">Бүлгээс гарах</button>'
+<div class="m-acts"><button class="pill" data-a="theme">🎨 Чатын загвар</button>${c.is_group ? '<button class="pill" data-a="add">+ Гишүүн нэмэх</button><button class="pill danger" data-a="leave">Бүлгээс гарах</button>'
     : '<button class="pill" data-a="report">Гомдол мэдэгдэх</button><button class="pill" data-a="unfriend">Найзаас хасах</button><button class="pill danger" data-a="block">Хаах</button>'}</div>`);
   m.addEventListener('click', async (e) => {
     const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
+    if (a === 'theme') { closeModal(); themeModal(c); }
     if (a === 'add') { closeModal(); addMembersModal(c); }
     if (a === 'leave' && await confirmBox(`«${c.title}» бүлгээс гарах уу?`, 'Гарах', true)) { closeModal(); try { await S.api.leave(c.id); S.go('chat'); loadConvs(); } catch (x) { fail(x); } }
     if (a === 'report') { closeModal(); reportModal({ target_user: other.id, target_kind: 'user', target_id: other.id }); }
@@ -293,12 +310,13 @@ function initChat() {
   });
   $('#tTray').addEventListener('input', async (e) => { if (e.target.id !== 'wq') return; const q = e.target.value; const h = await wordPanelAsync(q); if ($('#wq')?.value === q) $('#wlist').innerHTML = h; });
   $('#tMenu').addEventListener('click', threadMenu);
+  $('#tTheme').addEventListener('click', () => { const c = S.convs.find((x) => x.id === S.cur); if (c) themeModal(c); });
   $('#tChips').addEventListener('click', (e) => {
     const b = e.target.closest('[data-tc]'); if (!b || !S.cur) return; const k = b.dataset.tc;
     if (k === 'trend') trendPanel(S.api, { insert: (w) => { insertAtCursor($('#tQ'), w, true); track.picked(); S.api.bump('word', w); }, sendSticker: (sid) => sendFromThread({ sticker: sid }) });
     if (k === 'prov') proverbPanel({ send: (p) => sendFromThread({ phrase: p }) });
     if (k === 'nice') nicePanel({ text: $('#tQ').value.trim(), onSend: (c) => { sendFromThread({ card: c }); } });
-    if (k === 'bg') bgPanel(S.cur, (bg) => { $('#tMsgs').dataset.bg = bg; });
+    if (k === 'bg') { const c = S.convs.find((x) => x.id === S.cur); if (c) themeModal(c); }
   });
   $('#tAi').addEventListener('click', () => runAI($('#tQ'), $('#tAssist'), threadCtx()));
   $('#newGroup').addEventListener('click', groupModal);

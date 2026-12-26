@@ -59,7 +59,8 @@ export function qHalf(it, r) {
 }
 export function qSyn(g, r) {
   const ok = g.alts[Math.floor(r() * g.alts.length)];
-  const others = pools().syn.filter((x) => x !== g).flatMap((x) => x.alts).filter((t) => !g.all.has(norm(t)));
+  // утга нь давхцаж болох бүлгийг (нийтлэг үгтэй) буруу хариултад оруулахгүй
+  const others = pools().syn.filter((x) => x !== g && ![...x.all].some((w) => g.all.has(w))).flatMap((x) => x.alts).filter((t) => !g.all.has(norm(t)));
   const wrong = uniq(shuffleR(others, r)).slice(0, 3);
   return { kind: 'syn', id: 's:' + g.w, k: 'Ижил утга', ask: 'Ойролцоо утгатай үг аль нь вэ?', prompt: g.w, opts: shuffleR([ok, ...wrong], r), ok, ex: `«${g.w}» ≈ ${g.alts.join(', ')}` };
 }

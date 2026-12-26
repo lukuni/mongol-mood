@@ -73,6 +73,8 @@ create table if not exists public.conversations (
   created_at      timestamptz not null default now(),
   last_message_at timestamptz not null default now()
 );
+-- чатын загвар (бүх гишүүнд ижил харагдана)
+alter table public.conversations add column if not exists theme text check (theme ~ '^[a-z]{1,20}$');
 create table if not exists public.conversation_members (
   conversation_id uuid not null references public.conversations(id) on delete cascade,
   user_id         uuid not null references public.profiles(id) on delete cascade,
@@ -344,21 +346,34 @@ language sql security definer set search_path = public as $$
 $$;
 
 -- чатын жагсаалт: сүүлийн мессеж, уншаагүй тоо, гишүүдтэй
-create or replace function public.list_conversations() returns table (
+-- буцаах баганыг өөрчлөхөд эхлээд устгана (theme нэмэгдсэн)
+drop function if exists public.list_conversations();
+create function public.list_conversations() returns table (
   id uuid, is_group boolean, title text, last_message_at timestamptz,
-  last_kind text, last_body text, last_sender uuid, unread bigint, members jsonb)
+  last_kind text, last_body text, last_sender uuid, unread bigint, members jsonb, theme text)
 language sql stable security definer set search_path = public as $$
   select c.id, c.is_group, c.title, c.last_message_at,
     lm.kind, lm.body, lm.sender_id,
     (select count(*) from messages x where x.conversation_id = c.id and x.created_at > me.last_read_at and x.sender_id is distinct from auth.uid()),
     (select jsonb_agg(jsonb_build_object('id', p.id, 'username', p.username, 'display_name', p.display_name, 'avatar', p.avatar))
-       from conversation_members cm join profiles p on p.id = cm.user_id where cm.conversation_id = c.id)
+       from conversation_members cm join profiles p on p.id = cm.user_id where cm.conversation_id = c.id),
+    c.theme
   from conversation_members me
   join conversations c on c.id = me.conversation_id
   left join lateral (select kind, body, sender_id from messages m where m.conversation_id = c.id order by m.created_at desc limit 1) lm on true
   where me.user_id = auth.uid()
   order by c.last_message_at desc;
 $$;
+
+-- чатын загвар солих (зөвхөн тухайн чатын гишүүн)
+create or replace function public.set_conv_theme(conv uuid, t text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_member(conv) then raise exception 'not_member'; end if;
+  t := nullif(t, '');
+  if t is not null and t !~ '^[a-z]{1,20}$' then raise exception 'bad_theme'; end if;
+  update conversations set theme = t where id = conv;
+end $$;
 
 -- мессеж ирэхэд чатын «сүүлийн мессеж» цагийг шинэчилнэ
 create or replace function public.touch_conversation() returns trigger
@@ -668,7 +683,7 @@ begin
   foreach f in array array[
     'send_friend_request(uuid)', 'respond_friend_request(bigint,boolean)', 'accept_invite(text)', 'new_invite_code()',
     'remove_friend(uuid)', 'block_user(uuid)', 'unblock_user(uuid)', 'get_or_create_dm(uuid)', 'create_group(text,uuid[])',
-    'add_group_members(uuid,uuid[])', 'leave_conversation(uuid)', 'mark_read(uuid)', 'list_conversations()',
+    'add_group_members(uuid,uuid[])', 'leave_conversation(uuid)', 'mark_read(uuid)', 'list_conversations()', 'set_conv_theme(uuid,text)',
     'bump_usage(text,text)', 'trending(integer)', 'delete_my_account()', 'use_ai_quota(integer)', 'is_admin()', 'metrics_all()', 'submit_score(integer,integer,integer,integer,integer)', 'set_score_hidden(boolean)', 'leaderboard(text,text)', 'cur_week()', 'create_battle(uuid,integer)', 'submit_battle(uuid,integer,integer,integer,text)',
     'are_friends(uuid,uuid)', 'is_blocked_between(uuid,uuid)', 'is_member(uuid)', 'can_see(uuid)', 'can_send(uuid)']
   loop

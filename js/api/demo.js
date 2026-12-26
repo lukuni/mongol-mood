@@ -159,7 +159,7 @@ const api = {
       const c = db.convs.find((x) => x.id === me.conversation_id); if (!c) return null;
       const ms = db.messages.filter((x) => x.conversation_id === c.id); const lm = ms[ms.length - 1];
       return {
-        id: c.id, is_group: c.is_group, title: c.title, last_message_at: c.last_message_at, last_kind: lm?.kind, last_body: lm?.body, last_sender: lm?.sender_id,
+        id: c.id, is_group: c.is_group, title: c.title, theme: c.theme || null, last_message_at: c.last_message_at, last_kind: lm?.kind, last_body: lm?.body, last_sender: lm?.sender_id,
         unread: ms.filter((x) => x.created_at > me.last_read_at && x.sender_id !== uid).length,
         members: db.members.filter((m) => m.conversation_id === c.id).map((m) => pub(prof(m.user_id))).filter(Boolean),
       };
@@ -188,12 +188,16 @@ const api = {
   async messages(c, before) { need(); if (!isMember(c)) return []; let ms = db.messages.filter((x) => x.conversation_id === c); if (before) ms = ms.filter((x) => x.created_at < before); return ms.slice(-50); },
   // демо: зургийг жижгэрүүлээд браузерт хадгална (data URL)
   async uploadImage(blob) { const { shrink, blobToDataUrl } = await import('../media.js'); const small = await shrink(blob, 480, 'image/jpeg', 0.72); return blobToDataUrl(small); },
+  async setConvTheme(c, t) {
+    need(); const conv = db.convs.find((x) => x.id === c); if (!conv || !isMember(c)) err('row-level security');
+    if (t && !/^[a-z]{1,20}$/.test(t)) err('bad_theme'); conv.theme = t || null; save(); emit({ type: 'social' });
+  },
   async send(c, m) {
     need(); const conv = db.convs.find((x) => x.id === c);
     if (!conv || !isMember(c)) err('row-level security');
     if (!conv.is_group && db.members.some((x) => x.conversation_id === c && x.user_id !== uid && blockedBetween(uid, x.user_id))) err('row-level security');
     const msg = insertMessage(c, uid, m); save(); emit({ type: 'msg', msg });
-    botReply(c, m.body || '');
+    if (!m.notice) botReply(c, m.body || '');
     return msg;
   },
   async myTexts() { need(); return db.messages.filter((x) => x.sender_id === uid && x.kind === 'text').slice(-300).reverse().map((x) => ({ body: x.body })); },

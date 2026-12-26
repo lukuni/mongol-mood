@@ -68,6 +68,7 @@ const api = {
   async addMembers(conv, members) { ok(await sb.rpc('add_group_members', { conv, members })); },
   async leave(conv) { ok(await sb.rpc('leave_conversation', { conv })); },
   async markRead(conv) { await sb.rpc('mark_read', { conv }); },
+  async setConvTheme(conv, theme) { ok(await sb.rpc('set_conv_theme', { conv, t: theme || null })); },
   async messages(conv, before) {
     let q = sb.from('messages').select('*').eq('conversation_id', conv).order('created_at', { ascending: false }).limit(50);
     if (before) q = q.lt('created_at', before);

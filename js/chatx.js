@@ -44,19 +44,43 @@ export function proverbPanel({ send }) {
   draw();
 }
 
-/* ---------- чатын Өнгө ---------- */
+/* ---------- чатын загвар (theme) ---------- */
+// байгалийн зураг (Тохиргооны дэвсгэртэй ижил, Wikimedia Commons) + хээ. me — миний мессежийн бөмбөлгийн өнгө
+const PHOTO = Object.fromEntries(settings.THEMES.map((t) => [t.id, t]));
 export const CHAT_BG = [
-  { id: '', name: 'Энгийн' }, { id: 'night', name: '🌌 Одтой шөнө' }, { id: 'steppe', name: '⛰️ Тал нутаг' },
-  { id: 'snow', name: '❄️ Өвөл' }, { id: 'gold', name: '🌅 Наран' }, { id: 'ger', name: '🛖 Гэр' },
+  { id: '', name: 'Энгийн' },
+  { id: 'tenger', name: 'Мөнх тэнгэр', me: '#2b5fa8', photo: true },
+  { id: 'khuvsgul', name: 'Хөвсгөл', me: '#2f7fc1', photo: true },
+  { id: 'gobi', name: 'Говь', me: '#b8692d', photo: true },
+  { id: 'khangai', name: 'Хангай', me: '#3a8f4e', photo: true },
+  { id: 'tal', name: 'Тал нутаг', me: '#2a9384', photo: true },
+  { id: 'tsetseg', name: 'Цэцэг', me: '#8a4fb8', photo: true },
+  { id: 'night', name: 'Одтой шөнө', me: '#6b4fd8' }, { id: 'steppe', name: 'Нарлаг тал', me: '#4e9a3c' },
+  { id: 'snow', name: 'Цасан өвөл', me: '#3f8fd2' }, { id: 'gold', name: 'Нар жаргах', me: '#d07a2a' }, { id: 'ger', name: 'Гэрийн хээ', me: '#b5543a' },
 ];
+const BG = Object.fromEntries(CHAT_BG.map((b) => [b.id, b]));
+export const chatBgName = (id) => BG[id]?.name || 'Энгийн';
+// хуучин: зөвхөн энэ төхөөрөмж дээр хадгалсан
 export const chatBg = (conv) => (settings.get().chatbg || {})[conv] || '';
-export function bgPanel(conv, onChange) {
-  const m = openModal(`<div class="m-h"><b>🎨 Чатын өнгө</b><button class="x" data-close aria-label="Хаах">✕</button></div>
-<div class="bg-grid">${CHAT_BG.map((b) => `<button type="button" data-bg="${b.id}" aria-pressed="${chatBg(conv) === b.id}"><span class="bg-sw" data-bgk="${b.id}"></span>${b.name}</button>`).join('')}</div>
-<p class="mute">Өнгө зөвхөн таны дэлгэц дээр солигдоно.</p>`, { cls: 'small', layer: 2 });
+// сервер theme баганатай бол түүнийг (бүх гишүүнд ижил), үгүй бол (schema шинэчлээгүй) төхөөрөмжийнхийг
+export const chatThemeOf = (c) => { const t = c && c.theme !== undefined ? (c.theme || '') : chatBg(c?.id); return BG[t] ? t : ''; };
+export function applyChatTheme(el, id) {
+  const b = BG[id] || BG[''];
+  el.dataset.bg = b.id;
+  if (b.photo && PHOTO[b.id]) { el.style.setProperty('--ct-img', `url("${PHOTO[b.id].img}")`); el.dataset.ph = '1'; }
+  else { el.style.removeProperty('--ct-img'); delete el.dataset.ph; }
+  if (b.me) el.style.setProperty('--me-bb', b.me); else el.style.removeProperty('--me-bb');
+}
+export function bgPanel(conv, onChange, { shared = false } = {}) {
+  const cur = typeof conv === 'object' ? chatThemeOf(conv) : chatBg(conv);
+  const sw = (b) => b.photo && PHOTO[b.id] ? `<span class="bg-sw ph" style="background-image:url('${PHOTO[b.id].thumb}')"><i style="background:${b.me}"></i></span>` : `<span class="bg-sw" data-bgk="${b.id}">${b.me ? `<i style="background:${b.me}"></i>` : ''}</span>`;
+  const m = openModal(`<div class="m-h"><b>🎨 Чатын загвар</b><button class="x" data-close aria-label="Хаах">✕</button></div>
+<div class="bg-grid">${CHAT_BG.map((b) => `<button type="button" data-bg="${b.id}" aria-pressed="${cur === b.id}">${sw(b)}${b.name}</button>`).join('')}</div>
+<p class="mute">${shared ? 'Загвар энэ чатын бүх гишүүнд солигдоно.' : 'Загвар зөвхөн таны дэлгэц дээр солигдоно.'} Зураг: Wikimedia Commons.</p>`, { cls: 'small', layer: 2 });
   m.addEventListener('click', (e) => {
     const b = e.target.closest('[data-bg]'); if (!b) return;
-    const map = { ...(settings.get().chatbg || {}) }; if (b.dataset.bg) map[conv] = b.dataset.bg; else delete map[conv];
+    const id = typeof conv === 'object' ? conv.id : conv;
+    const map = { ...(settings.get().chatbg || {}) }; if (b.dataset.bg) map[id] = b.dataset.bg; else delete map[id];
     settings.set({ chatbg: map }); closeModal(2); onChange(b.dataset.bg);
   });
 }

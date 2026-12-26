@@ -33,7 +33,7 @@ function index() {
   if (IDX) return IDX;
   const stem = (w) => (w.length > 4 ? w.slice(0, -2) : w.length > 3 ? w.slice(0, -1) : w);
   const rare = (st.words.rare || []).map((r) => { const n = norm(r.w); return { id: 'r' + h36(n), n, multi: n.includes(' '), label: r.w, g: r.g }; }).filter((r) => r.n.length >= 3);
-  const idioms = (st.words.idioms || []).map((r) => { const n = norm(r.t); const ws = n.split(' '); return { id: 'i' + h36(n), ws: ws.map(stem), label: r.t, g: r.m }; }).filter((r) => r.ws.length >= 2);
+  const idioms = (st.words.idioms || []).filter((r) => !r.z).map((r) => { const n = norm(r.t); const ws = n.split(' '); return { id: 'i' + h36(n), ws: ws.map(stem), label: r.t, g: r.m }; }).filter((r) => r.ws.length >= 2);
   const prov = st.P.filter((p) => p.cat === 'prov' && p._n.length >= 8).map((p) => ({ id: 'p' + p.id.replace(/\D/g, ''), n: p._n, pid: p.id, label: p.mn, g: p.use }));
   return (IDX = { rare, idioms, prov });
 }

@@ -5,6 +5,7 @@ import { KINDS, PTS, TITLES, KIND_BADGE, titleOf, nextTitle, scoreAnswer, scoreR
 import { D, loadGame, pools, catOf, QUIZ_MODES, quizQuestions, dailyWords, dailyQuestions } from './qgen.js';
 import { runRound, roundActive, stopRound, initRound } from './round.js';
 import { battleShow, battleBadge, initBattle } from './battle.js';
+import { gerShow, gerState, gerTaskCheck } from './ger.js';
 
 const G = { tab: 'hub', mode: 'mix', cat: 'all', scope: 'all', sort: 'week', ctx: {}, last: null };
 const bm = (n) => `/stickers/bm/${n}.webp`;
@@ -44,6 +45,8 @@ async function hub() {
   const dTxt = !d ? 'Өнөөдрийн 4 шинэ үг хүлээж байна' : d.fin ? '✓ Өнөөдөр биелсэн' : `${d.qDone ? 'Асуулт ✓ · ' : ''}${d.sent ? 'Өгүүлбэр ✓' : 'Үргэлжлүүлэх'}`;
   const card = (n, k, href, title, txt, img, extra = '') => `<a class="gm-card gc-${k}" href="${href}"><span class="gc-no">${n}</span><img src="${bm(img)}" alt="" width="64" height="64"><span class="gc-b"><b>${title}</b><small>${txt}</small>${extra}</span><span class="gc-p">${K[k].ic} ${myStats().p[k]}<small>${K[k].name} оноо</small></span></a>`;
   body().innerHTML = `${hero()}${seg()}
+${gerCard()}
+<h2 class="gm-h">Өдөр бүрийн тоглоом</h2>
 <div class="gm-cards">
 ${card('01', 'learn', '#game/daily', 'Өдрийн үг', dTxt, 'scroll', g.dstreak > 1 ? `<em class="gc-tag">🔥 ${g.dstreak} өдөр дараалан</em>` : '')}
 ${card('02', 'know', '#game/quiz', 'Үгийн сорил', 'Утга, ижил ба эсрэг утга, зөв хэрэглээ, зүйр үг', 'grandpa', g.best ? `<em class="gc-tag">Шилдэг дүн ${g.best}/10</em>` : '')}
@@ -62,6 +65,14 @@ ${card('04', 'use', '#game/mission', 'Үгийн хэрэглээ', ms ? `Өнө
 </ul>
 <p class="mute">Утга, тайлбарыг bichig.mn тайлбар толиос багийнхан бэлтгэсэн.</p></details>`;
   battleBadge().then((n) => { const e = $('#gcBattle'); if (e && n) { e.hidden = false; e.textContent = `⚔️ ${n} тулаан таныг хүлээж байна`; } }).catch(() => {});
+}
+
+// 1-р үе: Монгол гэр (онцлох карт)
+function gerCard() {
+  const S = gerState();
+  const mini = '<svg viewBox="0 0 120 90" aria-hidden="true"><rect width="120" height="90" rx="14" fill="#8ecdf2"/><path d="M0 62Q60 50 120 60v30H0Z" fill="#86b954"/><path d="M22 70V50l38-20 38 20v20Z" fill="#fff8e8" stroke="#6b4527" stroke-width="2.5"/><path d="M22 50l38-20 38 20q-38 10-76 0Z" fill="#eadbb8" stroke="#6b4527" stroke-width="2.5"/><path d="M22 58q38 8 76 0" stroke="#2458a6" stroke-width="3" fill="none"/><path d="M53 70V56h14v14Z" fill="#c4502f" stroke="#5a1f10" stroke-width="2"/><circle cx="60" cy="24" r="5" fill="#eee" class="smoke"/></svg>';
+  const st = S.used ? '✅ Бүрэн давсан' : S.done ? '🎯 Даалгавар үлдсэн: сурсан хэллэгээ чатад хэрэглэ' : 'Шинэ';
+  return `<a class="ger-card" href="#game/ger">${mini}<span class="gc-b"><small>1-р үе · Эхний ээлж</small><b>Монгол гэр</b><span>Гэрээ буулгаж, тэмээндээ ачиж, нүүгээд шинэ бууцанд бариарай. Гэрийн хэсэг бүрт хэлц үг, эд бүрт зүйр үг сурна.</span><em>${st}${S.best ? ` · ${'⭐'.repeat(S.stars)} · ${S.best} сек` : ''}</em></span><span class="btn">${S.done ? 'Дахин тоглох' : 'Тоглох'} ›</span></a>`;
 }
 
 /* ---------- 01 Өдрийн үг ---------- */
@@ -167,12 +178,14 @@ function pickMissions() { const r = rng(dayNo * 31 + 5); return ['daily', ...shu
 function onUse(ev) {
   if (!uidNow()) return 0;
   const d = dState(); if (d && !d.used && ev.found.some((f) => dailyIds().includes(f.id))) { d.used = true; saveGame(); }
+  let gx = 0; if (D.g) gx = gerTaskCheck(ev.found, exprId); else loadGame().then(() => gerTaskCheck(ev.found, exprId)).catch(() => {});
   const ms = mState(); let add = 0;
   for (const id of ms.ids) {
     if (ms.done.includes(id)) continue;
     const m = MISSIONS.find((x) => x.id === id); if (m?.test(ev)) { ms.done.push(id); add += addPoints('use', PTS.mission); }
   }
   if (add && ms.done.length === ms.ids.length) add += addPoints('use', PTS.missionsAll);
+  add += gx;
   if (add) { saveGame(); setTimeout(() => toast(ms.done.length === ms.ids.length ? '🎉 Өнөөдрийн бүх даалгавар биеллээ!' : '✅ Даалгавар биеллээ!'), 2000); }
   return add;
 }
@@ -254,6 +267,7 @@ export async function gameShow(arg) {
   if (sub === 'daily') return daily();
   if (sub === 'quiz') return quizHome();
   if (sub === 'mission') return mission();
+  if (sub === 'ger') { G.tab = 'ger'; return gerShow(body(), G.ctx); }
   if (sub === 'board') return board();
   if (sub === 'battle') { G.tab = 'battle'; return battleShow(id || null, { el: body(), hero: () => hero(true) }); }
   return hub();

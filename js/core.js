@@ -137,7 +137,7 @@ export function wordAltsFor(text) {
       if (syn && (!found || syn.start === found.start)) syn.alts.forEach((a) => items.push({ type: syn.type, t: a.t, g: a.note || syn.note || '' }));
       if (found) {
         found.items.filter((x) => x.type === 'rare').forEach((x) => items.push({ type: 'rare', t: x.item.w, g: x.item.g, pos: x.item.pos, item: x.item }));
-        found.items.filter((x) => x.type === 'idiom').forEach((x) => items.push({ type: 'idiom', t: x.item.t, g: x.item.m, item: x.item }));
+        found.items.filter((x) => x.type === 'idiom').forEach((x) => items.push({ type: x.item.z ? 'zuir' : 'idiom', t: x.item.t, g: x.item.m, item: x.item }));
       }
       const base = found || syn;
       const typedN = norm(raw.slice(base.start, base.end));

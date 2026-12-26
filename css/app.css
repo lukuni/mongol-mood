@@ -388,7 +388,7 @@ dialog::backdrop{background:#0b1a1dcc;backdrop-filter:blur(3px)}
 .wcloud span{display:inline-flex;align-items:center;background:var(--soft);color:var(--teal2);border-radius:14px;padding:5px 11px;font-weight:700;font-size:calc(13px * var(--fs) * var(--s,1))}
 .wcloud b{font-size:calc(11px * var(--fs));color:var(--mute);margin-left:5px}
 .srank{display:flex;flex-wrap:wrap;gap:8px}.srank span{display:flex;flex-direction:column;align-items:center;background:var(--card2);border-radius:12px;padding:4px 6px}
-.srank svg{width:52px;height:52px}.srank b{font-size:calc(12px * var(--fs));color:var(--or2)}
+.srank svg,.srank .stimg{width:64px;height:64px;object-fit:contain}.srank b{font-size:calc(12px * var(--fs));color:var(--or2)}
 .used{font-size:calc(12.5px * var(--fs));color:var(--or2);font-weight:600}
 .prose ul{padding-left:20px;line-height:1.7}.prose h2{font-size:calc(20px * var(--fs));margin:28px 0 8px}
 
@@ -567,7 +567,7 @@ img.emj{width:1.35em;height:1.35em;vertical-align:-.3em;margin:0 .04em;display:i
 .bb.big-emj img.emj{width:1.5em;height:1.5em}
 .bst .stimg{width:150px;height:150px}
 .p-st .stimg,.p-big .stimg,.sv-c .stimg{width:180px;height:180px;margin:0 auto}
-.m-st .stimg,.srank .stimg{width:100%;height:100%}
+.m-st .stimg{width:100%;height:100%}
 .m-prev .stimg{width:120px;height:120px;margin:0 auto}.m-prev .pre{white-space:pre-wrap;margin:0;text-align:left}
 
 /* профайл: үгийн сан, туршилтын үзүүлэлт */

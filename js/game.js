@@ -20,19 +20,26 @@ export function myStats() {
   const best = Object.entries(p).sort((a, b) => b[1] - a[1])[0];
   return { p, pts, vocab, t: titleOf(vocab), nx: nextTitle(vocab), best: best[1] > 0 ? best[0] : null };
 }
+// уул, үүл (аяллын арын дүр)
+const SCENE = '<svg viewBox="0 0 800 160" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="jrM1" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#2f6b62"/><stop offset="1" stop-color="#1b4842"/></linearGradient><linearGradient id="jrM2" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#245a52"/><stop offset="1" stop-color="#143a35"/></linearGradient></defs><path d="M0 120L70 70l50 30 80-70 70 50 60-30 90 60 70-45 80 40 70-55 80 50 80-30v80H0Z" fill="url(#jrM1)" opacity=".75"/><path d="M0 140l90-35 70 20 90-40 80 35 100-30 90 35 80-25 100 30 100-20v60H0Z" fill="url(#jrM2)"/><g fill="#fff" opacity=".18"><path d="M120 40c-12 0-14-14-2-16 2-12 22-12 24-2 10-4 20 4 16 12 8 2 6 12-2 12z"/><path d="M600 30c-10 0-12-12-2-14 2-10 18-10 20-2 8-3 16 3 13 10 7 2 5 10-2 10z"/></g><g transform="translate(690 92) scale(.6)"><path d="M0 40V22L40 4l40 18v18Z" fill="#f3ead8"/><path d="M0 22L40 4l40 18q-40 9-80 0Z" fill="#e2d3b3"/><path d="M33 40V27h14v13Z" fill="#c4502f"/></g></svg>';
+// гэрийн зураг (тал нутаг, уул, хашаа)
+const GER_ART = '<svg viewBox="0 0 260 150"><defs><linearGradient id="gxS" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#7cc3ee"/><stop offset="1" stop-color="#cfeaf7"/></linearGradient><linearGradient id="gxG" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#9bd06a"/><stop offset="1" stop-color="#6aa845"/></linearGradient><linearGradient id="gxW" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#fffaf0"/><stop offset="1" stop-color="#e9dfcb"/></linearGradient></defs><rect width="260" height="150" fill="url(#gxS)"/><g fill="#fff" opacity=".9"><ellipse cx="50" cy="28" rx="22" ry="8"/><ellipse cx="66" cy="24" rx="14" ry="9"/><ellipse cx="200" cy="20" rx="18" ry="6"/></g><path d="M0 92L40 58l28 18 38-34 34 30 30-16 42 28 48-22v40H0Z" fill="#7ea7b8"/><path d="M0 100l50-22 40 12 50-26 40 20 40-14 40 18v30H0Z" fill="#5f9a6e"/><path d="M0 112q130-20 260 0v38H0Z" fill="url(#gxG)"/><g stroke="#8a5a32" stroke-width="3" stroke-linecap="round"><path d="M14 128v-18M34 126v-18M222 126v-18M244 128v-18"/><path d="M10 116h30M218 115h30" stroke-width="2.4"/></g><ellipse cx="130" cy="131" rx="74" ry="9" fill="#4f8a37" opacity=".5"/><path d="M64 128V96h132v32Z" fill="url(#gxW)" stroke="#7a5a3a" stroke-width="2"/><path d="M64 104h132M64 118h132" stroke="#c9b48d" stroke-width="1.6"/><path d="M58 98L130 62l72 36q-72 14-144 0Z" fill="#f4ecdc" stroke="#7a5a3a" stroke-width="2"/><path d="M76 92q54 8 108 0" stroke="#c4502f" stroke-width="2.5" fill="none"/><path d="M120 64h20l-4-6h-12Z" fill="#a8713c"/><path d="M115 128v-26h30v26Z" fill="#c8662f" stroke="#6b3518" stroke-width="2"/><path d="M130 102v26M118 110h24" stroke="#e8a04a" stroke-width="1.6"/><circle cx="96" cy="140" r="5" fill="#8b8f88"/></svg>';
+const TW = (cp) => `<img class="tw" src="/emoji/tw/${cp}.svg" alt="" draggable="false">`;
 function hero(back = false) {
   const m = myStats(); const lo = m.t.min; const prog = m.nx ? Math.round(((m.vocab - lo) / (m.nx.min - lo)) * 100) : 100;
-  const max = Math.max(40, ...Object.values(m.p));
-  return `<div class="gm-hero">
+  const top = m.best ? K[m.best] : null;
+  return `<div class="gm-hero hx${back ? ' sm' : ''}">
   ${back ? '<a class="back" href="#game">← Тоглоом</a>' : ''}
-  <div class="gm-hrow"><img class="gm-masc" src="${MASCOT}" alt="" width="72" height="72">
-  <div class="gm-hi"><h1 id="h-game">Миний амжилт</h1>
-    <p class="gm-title"><span class="gm-badge">${m.t.ic} ${esc(m.t.name)}</span></p>
-    <div class="gm-bar" role="progressbar" aria-label="Цолны явц" aria-valuenow="${prog}" aria-valuemin="0" aria-valuemax="100"><i style="width:${prog}%"></i></div></div>
-  <div class="gm-tot"><b>${m.pts}</b><small>нийт оноо</small><b>${m.vocab}</b><small>үгийн сан</small></div></div>
-  <div class="gm-power" aria-label="Оноо төрлөөр">${KINDS.map((k) => `<div class="pw pw-${k.id}${m.best === k.id ? ' top' : ''}"><span>${k.ic} ${k.name}</span><i><b style="width:${Math.round((m.p[k.id] / max) * 100)}%"></b></i><em>${m.p[k.id]}</em></div>`).join('')}</div>
-  ${m.best ? `<p class="gm-best">Таны давуу тал: <b>${K[m.best].ic} ${K[m.best].name}</b></p>` : ''}
-  </div>`;
+  <img class="hx-masc" src="${MASCOT}" alt="" width="128" height="128">
+  <div class="hx-main"><h1 id="h-game">Миний амжилт</h1>
+    <span class="hx-badge">${TW('2b50')} ${esc(m.t.name)}</span>
+    <div class="hx-prog"><div class="hx-bar" role="progressbar" aria-label="Цолны явц" aria-valuenow="${prog}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(4, prog)}%"></i></div>
+    <small>${m.nx ? `Дараагийн түвшин хүртэл ${m.nx.min - m.vocab} үг` : 'Хамгийн дээд түвшин!'} ›</small></div></div>
+  <div class="hx-tiles">
+    <div class="hx-t">${TW('2b50')}<b>${m.pts}</b><small>Нийт оноо</small></div>
+    <div class="hx-t">${TW('1f4d6')}<b>${m.vocab}</b><small>Сурсан үг</small></div>
+    <a class="hx-t" href="#game/board" title="Тэргүүлэгчид">${TW('1f3c6')}<b>${top ? m.p[m.best] : 0}</b><small>${top ? top.name : 'Тэргүүлэгчид'}</small></a>
+  </div></div>`;
 }
 const seg = () => `<div class="seg" role="tablist" aria-label="Тоглоомын хэсэг"><a role="tab" href="#game" aria-selected="${G.tab !== 'board'}">🎮 Тоглох</a><a role="tab" href="#game/board" aria-selected="${G.tab === 'board'}">🏆 Тэргүүлэгчид</a></div>`;
 
@@ -42,38 +49,27 @@ function mState() { const g = game(); if (g.mis?.d !== today()) g.mis = { d: tod
 async function hub() {
   G.tab = 'hub';
   const d = dState(); const ms = uidNow() ? mState() : null; const g = game();
-  const dTxt = !d ? 'Өнөөдрийн 4 шинэ үг хүлээж байна' : d.fin ? '✓ Өнөөдөр биелсэн' : `${d.qDone ? 'Асуулт ✓ · ' : ''}${d.sent ? 'Өгүүлбэр ✓' : 'Үргэлжлүүлэх'}`;
-  const card = (n, k, href, title, txt, img, extra = '') => `<a class="gm-card gc-${k}" href="${href}"><span class="gc-no">${n}</span><img src="${bm(img)}" alt="" width="64" height="64"><span class="gc-b"><b>${title}</b>${extra}</span><span class="gc-p">${K[k].ic} ${myStats().p[k]}<small>${K[k].name} оноо</small></span></a>`;
-  const dDone = !!d?.fin, mDone = ms ? ms.done.length : 0, mAll = ms ? ms.ids.length : 3;
+  const card = (k, href, title, sub, art, pts, extra = '') => `<a class="qc qc-${k}" href="${href}"><span class="qc-art" aria-hidden="true">${art}</span><span class="qc-b"><b>${title}</b><small>${sub}</small><em>${TW('2b50')} +${pts} оноо</em>${extra}</span><span class="qc-go" aria-hidden="true">→</span></a>`;
   const S = gerState(); const gn = (S.built || []).length, gDone = S.used && gn >= 14;
-  const dot = (ok, t) => `<span class="lv-dot${ok ? ' ok' : ''}">${ok ? '✓' : '○'} ${t}</span>`;
-  body().innerHTML = `${hero()}${seg()}
-<section class="lv-map" aria-label="Тоглоомын үеүүд">
-<div class="lv lv1${dDone && mDone >= mAll ? ' done' : ''}">
-  <div class="lv-node" aria-hidden="true"><b>1</b></div>
-  <div class="lv-box">
-    <header class="lv-h"><small>1-р үе</small><h2>📚 Үгийн тоглоом</h2>
-    <div class="lv-today"><b>Өнөөдөр:</b>${dot(dDone, 'Өдрийн үг')}${dot(ms && mDone >= mAll, `Даалгавар ${mDone}/${mAll}`)}</div></header>
-    <div class="gm-cards">
-${card('01', 'learn', '#game/daily', 'Өдрийн үг', dTxt, 'scroll', g.dstreak > 1 ? `<em class="gc-tag">🔥 ${g.dstreak} өдөр дараалан</em>` : '')}
-${card('02', 'know', '#game/quiz', 'Үгийн сорил', 'Утга, ижил ба эсрэг утга, зөв хэрэглээ, зүйр үг', 'grandpa', g.best ? `<em class="gc-tag">Шилдэг дүн ${g.best}/10</em>` : '')}
-${card('03', 'battle', '#game/battle', 'Үгийн тулаан', 'Найзтайгаа ижил даалгавар хугацаатай гүйцэтгэ', 'warrior', '<em class="gc-tag" id="gcBattle" hidden></em>')}
-${card('04', 'use', '#game/mission', 'Үгийн хэрэглээ', ms ? `Өнөөдрийн даалгавар ${ms.done.length}/${ms.ids.length}` : 'Сурсан үгээ чат, пост, story-доо хэрэглэ', 'phone')}
+  body().innerHTML = `${hero()}
+<section class="jr" aria-label="Тоглоомын үеүүд">
+  <div class="jr-sky" aria-hidden="true">${SCENE}</div>
+  <div class="jr-lv">
+    <div class="jr-node flag" aria-hidden="true">${TW('1f6a9')}</div>
+    <div class="jr-box">
+      <header class="jr-h"><div><h2>Өнөөдрийн аялал</h2><p>Үг сур • Мэдлэгээ сорь • Хэрэглэ</p></div><span class="jr-pill">${TW('26f0')} 1-р үе шат</span></header>
+      <div class="qcards">
+${card('learn', '#game/daily', 'Өдрийн үг', d?.fin ? '✓ Өнөөдөр биелсэн' : 'Шинэ үг сурах', TW('1f4dc'), PTS.dRight, g.dstreak > 1 ? `<i class="qc-tag">🔥 ${g.dstreak} өдөр</i>` : '')}
+${card('know', '#game/quiz', 'Үгийн сорил', 'Мэдлэгээ шалгах', '<span class="qmark">?</span>', PTS.right, g.best ? `<i class="qc-tag">${g.best}/10</i>` : '')}
+${card('battle', '#game/battle', 'Үгийн тулаан', 'Бусадтай өрсөлдөх', TW('2694'), PTS.win, '<i class="qc-tag" id="gcBattle" hidden></i>')}
+${card('use', '#game/mission', 'Үгийн хэрэглээ', 'Өдөр тутам хэрэглэх', TW('1f4ac'), PTS.first, ms ? `<i class="qc-tag">${ms.done.length}/${ms.ids.length}</i>` : '')}
+      </div>
     </div>
   </div>
-</div>
-<div class="lv-step" aria-hidden="true"><span>🐎</span></div>
-<div class="lv lv2${gDone ? ' done' : ''}">
-  <div class="lv-node" aria-hidden="true"><b>2</b></div>
-  <div class="lv-box">
-    <header class="lv-h"><small>2-р үе</small><h2>🏠 Монгол гэр</h2><p>Сурсан үгээрээ морио уралдуулж зоос цуглуулаад, гэрээ барих дарааллаар нь өөрөө бариарай.</p></header>
-    ${gerCard()}
+  <div class="jr-lv">
+    <div class="jr-node ${gn ? 'home' : 'lock'}${gDone ? ' done' : ''}" aria-hidden="true">${TW(gDone ? '2705' : gn ? '1f3e0' : '1f512')}</div>
+    <div class="jr-box">${gerCard()}</div>
   </div>
-</div>
-<div class="lv lv3 locked">
-  <div class="lv-node" aria-hidden="true"><b>3</b></div>
-  <div class="lv-box"><header class="lv-h"><small>3-р үе</small><h2>🔒 Тун удахгүй…</h2><p>Дараагийн адал явдал бэлтгэгдэж байна.</p></header></div>
-</div>
 </section>
 <a class="gm-link" href="#soril"><img src="${bm('grandma')}" alt="" width="44" height="44"><span><b>Бяцхан Монголын сорил</b><small>Эмээ, өвөөгийн хэлсэн өгүүлбэрийг ойлгож, зөв хариулж чадах уу?</small></span><i>›</i></a>
 <details class="gm-how"><summary>Оноо хэрхэн цуглуулах вэ?</summary>
@@ -92,9 +88,9 @@ ${card('04', 'use', '#game/mission', 'Үгийн хэрэглээ', ms ? `Өнө
 // 2-р үе: Монгол гэр (онцлох карт)
 function gerCard() {
   const S = gerState(); const n = (S.built || []).length; const c = Math.max(0, (S.coin?.e || 0) - (S.coin?.s || 0));
-  const mini = '<svg viewBox="0 0 120 90" aria-hidden="true"><rect width="120" height="90" rx="14" fill="#8ecdf2"/><path d="M0 62Q60 50 120 60v30H0Z" fill="#86b954"/><path d="M22 70V50l38-20 38 20v20Z" fill="#fff8e8" stroke="#6b4527" stroke-width="2.5"/><path d="M22 50l38-20 38 20q-38 10-76 0Z" fill="#eadbb8" stroke="#6b4527" stroke-width="2.5"/><path d="M22 58q38 8 76 0" stroke="#2458a6" stroke-width="3" fill="none"/><path d="M53 70V56h14v14Z" fill="#c4502f" stroke="#5a1f10" stroke-width="2"/><circle cx="60" cy="24" r="5" fill="#eee" class="smoke"/></svg>';
-  const st = S.used && n >= 14 ? '✅ Бүрэн давсан' : n ? `🏠 ${n}/14 бэлэн · 🪙 ${c} зоос` : 'Шинэ';
-  return `<a class="ger-card" href="#game/ger">${mini}<span class="gc-b"><span>🏇 Үгийн уралдаанд түрүүлж, зоосоороо хана, тооно, унь, эд хогшлоо аваарай.</span><em>${st}</em></span><span class="btn">${n ? 'Үргэлжлүүлэх' : 'Тоглох'} ›</span></a>`;
+  const done = S.used && n >= 14;
+  return `<a class="gerx" href="#game/ger"><span class="gerx-art" aria-hidden="true">${GER_ART}</span><span class="gerx-b"><small>2-р үе</small><b>Монгол гэр</b><span>Сурсан үгсээрээ гэрээ бүтээгээрэй</span>
+<span class="gerx-prog">${TW(done ? '2705' : n ? '1f3e0' : '1f512')}<i><b style="width:${Math.round((n / 14) * 100)}%"></b></i><em>${n}/14${n ? ` · 🪙 ${c}` : ''}</em></span></span><span class="gerx-btn">${n ? 'Үргэлжлүүлэх' : 'Тоглох'} ›</span></a>`;
 }
 
 /* ---------- 01 Өдрийн үг ---------- */

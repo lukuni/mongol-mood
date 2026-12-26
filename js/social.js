@@ -523,7 +523,7 @@ function initFeed() {
   $('#postAi').addEventListener('click', () => runAI(ta, $('#postAssist')));
   $('#postSticker').addEventListener('click', async () => { const s = await pickSticker(); if (s) { S.draft.sticker = s; drawPostAttach(); } });
   $('#postImg').addEventListener('click', async () => { const f = await pickFile(); if (!f) return; try { toast('Зураг хуулж байна…'); S.draft.image = await S.api.uploadImage(await shrink(f, 1280), 'post'); drawPostAttach(); } catch (x) { fail(x); } });
-  $('#niceHome').addEventListener('click', () => nicePanel({ onSend: (c) => shareToChat({ card: c }) }));
+  $('#niceHome')?.addEventListener('click', () => nicePanel({ onSend: (c) => shareToChat({ card: c }) }));
   $('#postBg').addEventListener('click', () => { const i = BG_KEYS.indexOf(S.draft.bg); S.draft.bg = BG_KEYS[(i + 1) % BG_KEYS.length]; drawPostAttach(); });
   $('#postAttach').addEventListener('click', (e) => { const x = e.target.closest('[data-x]'); if (x) { S.draft[x.dataset.x] = null; drawPostAttach(); } });
   $('#postForm').addEventListener('submit', async (e) => {

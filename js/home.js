@@ -14,17 +14,35 @@ function tip(t, code, wind) {
   if (t >= 12) return ['налгар', 'Дулаахан, намуухан, тухтай өдөр.'];
   return ['сэрүүвтэр', 'Сэрүүхэн өдөр. Халуун цай уугаарай.'];
 }
+// цаг агаарын төрөл → өнгө, хөдөлгөөн, Бяцхан Монгол стикер
+const kindOf = (code) => (code <= 1 ? 'sun' : code <= 3 ? 'cloud' : code <= 48 ? 'fog' : (code >= 71 && code <= 77) || code === 85 || code === 86 ? 'snow' : code >= 95 ? 'storm' : 'rain');
+function mascotFor(t, k, day) {
+  if (!day) return 'sleep';
+  if (t <= -10) return 'hug';
+  if (k === 'snow') return 'lamb';
+  if (k === 'rain' || k === 'storm') return 'cat';
+  if (t >= 28) return 'airag';
+  if (k === 'sun') return 'cool';
+  return 'hello';
+}
 export async function loadWeather() {
   const box = $('#weather'); if (!box) return;
   try {
-    const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=47.92&longitude=106.92&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FUlaanbaatar&forecast_days=1');
+    const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=47.92&longitude=106.92&current=temperature_2m,weather_code,wind_speed_10m,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FUlaanbaatar&forecast_days=1');
     if (!r.ok) throw new Error(r.status);
     const d = await r.json(), c = d.current, [, ic, name] = wc(c.weather_code), t = Math.round(c.temperature_2m);
+    const day = c.is_day !== 0, k = kindOf(c.weather_code), cold = t <= -10;
     const [w, g] = tip(t, c.weather_code, c.wind_speed_10m);
-    box.innerHTML = `<div class="wx-ic" aria-hidden="true">${ic}</div><div class="wx-b"><b>Улаанбаатар ${t > 0 ? '+' : ''}${t}°</b><small>${name} · ${Math.round(d.daily.temperature_2m_min[0])}° / ${Math.round(d.daily.temperature_2m_max[0])}° · салхи ${Math.round(c.wind_speed_10m)} км/ц</small>
-<p class="wx-w">Өнөөдрийн цаг агаарт тохирох үг: <b>${esc(w)}</b> — ${esc(g)}</p></div>`;
+    const lo = Math.round(d.daily.temperature_2m_min[0]), hi = Math.round(d.daily.temperature_2m_max[0]);
+    const icon = !day && c.weather_code <= 1 ? '🌙' : ic;
+    box.className = `card wx wx-${k}${day ? '' : ' wx-night'}${cold ? ' wx-cold' : ''}`;
+    box.innerHTML = `<div class="wx-fx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="wx-top"><div class="wx-ic" aria-hidden="true">${icon}</div>
+<div class="wx-b"><small class="wx-city">📍 Улаанбаатар</small><b class="wx-t">${t > 0 ? '+' : ''}${t}°</b><small class="wx-name">${name}</small></div></div>
+<div class="wx-chips"><span title="Хамгийн бага">↓ ${lo}°</span><span title="Хамгийн их">↑ ${hi}°</span><span title="Салхи">💨 ${Math.round(c.wind_speed_10m)} км/ц</span></div>
+<div class="wx-say"><img src="/stickers/bm/${mascotFor(t, k, day)}.webp" alt="" width="46" height="46"><p class="wx-w"><b>${esc(w)}</b> — ${esc(g)}</p></div>`;
     box.hidden = false;
-  } catch { box.innerHTML = '<div class="wx-b"><b>Улаанбаатар</b><small>Цаг агаарын мэдээ ачаалж чадсангүй</small></div>'; box.hidden = false; }
+  } catch { box.className = 'card wx wx-cloud'; box.innerHTML = '<div class="wx-top"><div class="wx-ic" aria-hidden="true">🌤️</div><div class="wx-b"><small class="wx-city">📍 Улаанбаатар</small><small class="wx-name">Цаг агаарын мэдээ ачаалж чадсангүй</small></div></div>'; box.hidden = false; }
 }
 
 /* ---------- мэдээ, нийтлэл ---------- */

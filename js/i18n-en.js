@@ -267,6 +267,7 @@ export const EN = {
   'AI хариулж чадсангүй. Дахин оролдоно уу.': 'The AI could not answer. Please try again.', 'AI удаан хариулсангүй. Дахин оролдоно уу.': 'The AI took too long. Please try again.',
   'AI туслах Supabase холбогдсон үед ажиллана.': 'The AI helper works when Supabase is connected.', 'Хэт олон оролдлого хийлээ. Түр хүлээгээд дахин оролдоно уу.': 'Too many attempts. Please wait and try again.',
   // level path
+  'Миний амжилт': 'My achievements',
   '#-р үе': 'Level #', 'Тоглоомын үеүүд': 'Game levels', 'Өнөөдөр:': 'Today:', 'Даалгавар #/#': 'Missions #/#', 'Тун удахгүй…': 'Coming soon…', '🔒 Тун удахгүй…': '🔒 Coming soon…',
   'Дараагийн адал явдал бэлтгэгдэж байна.': 'The next adventure is being prepared.',
   'Өдөр бүр 4 тоглоомоор шинэ үг сурч, мэдлэгээ шалгаж, найзтайгаа өрсөлдөөрэй.': 'Every day, learn new words, test your knowledge and compete with friends in 4 games.',

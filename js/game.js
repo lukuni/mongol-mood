@@ -26,8 +26,8 @@ function hero(back = false) {
   return `<div class="gm-hero">
   ${back ? '<a class="back" href="#game">← Тоглоом</a>' : ''}
   <div class="gm-hrow"><img class="gm-masc" src="${MASCOT}" alt="" width="72" height="72">
-  <div class="gm-hi"><h1 id="h-game">Үгийн тоглоом</h1>
-    <p class="gm-title"><span class="gm-badge">${m.t.ic} ${esc(m.t.name)}</span>${m.nx ? `<small>${m.nx.ic} «${esc(m.nx.name)}» хүртэл ${m.nx.min - m.vocab} үг</small>` : '<small>Хамгийн дээд цол!</small>'}</p>
+  <div class="gm-hi"><h1 id="h-game">Миний амжилт</h1>
+    <p class="gm-title"><span class="gm-badge">${m.t.ic} ${esc(m.t.name)}</span></p>
     <div class="gm-bar" role="progressbar" aria-label="Цолны явц" aria-valuenow="${prog}" aria-valuemin="0" aria-valuemax="100"><i style="width:${prog}%"></i></div></div>
   <div class="gm-tot"><b>${m.pts}</b><small>нийт оноо</small><b>${m.vocab}</b><small>үгийн сан</small></div></div>
   <div class="gm-power" aria-label="Оноо төрлөөр">${KINDS.map((k) => `<div class="pw pw-${k.id}${m.best === k.id ? ' top' : ''}"><span>${k.ic} ${k.name}</span><i><b style="width:${Math.round((m.p[k.id] / max) * 100)}%"></b></i><em>${m.p[k.id]}</em></div>`).join('')}</div>
@@ -43,7 +43,7 @@ async function hub() {
   G.tab = 'hub';
   const d = dState(); const ms = uidNow() ? mState() : null; const g = game();
   const dTxt = !d ? 'Өнөөдрийн 4 шинэ үг хүлээж байна' : d.fin ? '✓ Өнөөдөр биелсэн' : `${d.qDone ? 'Асуулт ✓ · ' : ''}${d.sent ? 'Өгүүлбэр ✓' : 'Үргэлжлүүлэх'}`;
-  const card = (n, k, href, title, txt, img, extra = '') => `<a class="gm-card gc-${k}" href="${href}"><span class="gc-no">${n}</span><img src="${bm(img)}" alt="" width="64" height="64"><span class="gc-b"><b>${title}</b><small>${txt}</small>${extra}</span><span class="gc-p">${K[k].ic} ${myStats().p[k]}<small>${K[k].name} оноо</small></span></a>`;
+  const card = (n, k, href, title, txt, img, extra = '') => `<a class="gm-card gc-${k}" href="${href}"><span class="gc-no">${n}</span><img src="${bm(img)}" alt="" width="64" height="64"><span class="gc-b"><b>${title}</b>${extra}</span><span class="gc-p">${K[k].ic} ${myStats().p[k]}<small>${K[k].name} оноо</small></span></a>`;
   const dDone = !!d?.fin, mDone = ms ? ms.done.length : 0, mAll = ms ? ms.ids.length : 3;
   const S = gerState(); const gn = (S.built || []).length, gDone = S.used && gn >= 14;
   const dot = (ok, t) => `<span class="lv-dot${ok ? ' ok' : ''}">${ok ? '✓' : '○'} ${t}</span>`;
@@ -52,7 +52,7 @@ async function hub() {
 <div class="lv lv1${dDone && mDone >= mAll ? ' done' : ''}">
   <div class="lv-node" aria-hidden="true"><b>1</b></div>
   <div class="lv-box">
-    <header class="lv-h"><small>1-р үе</small><h2>📚 Үгийн тоглоом</h2><p>Өдөр бүр 4 тоглоомоор шинэ үг сурч, мэдлэгээ шалгаж, найзтайгаа өрсөлдөөрэй.</p>
+    <header class="lv-h"><small>1-р үе</small><h2>📚 Үгийн тоглоом</h2>
     <div class="lv-today"><b>Өнөөдөр:</b>${dot(dDone, 'Өдрийн үг')}${dot(ms && mDone >= mAll, `Даалгавар ${mDone}/${mAll}`)}</div></header>
     <div class="gm-cards">
 ${card('01', 'learn', '#game/daily', 'Өдрийн үг', dTxt, 'scroll', g.dstreak > 1 ? `<em class="gc-tag">🔥 ${g.dstreak} өдөр дараалан</em>` : '')}

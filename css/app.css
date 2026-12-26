@@ -994,3 +994,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
   .lv-box .ger-card .btn{grid-column:1/-1}
 }
 @media (prefers-reduced-motion:reduce){.lv-step span{animation:none}}
+/* 1-р үеийн 4 карт: нэг цэнхэр өнгөний гамма */
+.lv1 .gm-card.gc-learn{--k:#2f6fd6}.lv1 .gm-card.gc-know{--k:#4a90e2}.lv1 .gm-card.gc-battle{--k:#1d4f9c}.lv1 .gm-card.gc-use{--k:#5fa8ee}
+[data-scheme=dark] .lv1 .gm-card.gc-battle{--k:#3d7bd6}
+.lv1 .gm-card .gc-b{align-self:center}

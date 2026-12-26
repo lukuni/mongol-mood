@@ -22,7 +22,8 @@ export function pools() {
   const items = D.g.items.map((x) => ({ key: x.id, t: x.t, m: x.m, type: x.type, cat: x.cat }));
   const seen = new Set(items.filter((x) => x.type === 'helts').map((x) => norm(x.t)));
   const idioms = st.words.idioms.filter((x) => x.m && !seen.has(norm(x.t))).map((x) => ({ key: 'i:' + x.t, t: x.t, m: x.m.replace(/\s*\(.*?\)\s*$/, ''), type: 'helts' }));
-  const syn = st.syn.filter((g) => g.type === 'syn').map((g) => ({ w: g.w.find(cyr), alts: g.alt.map((a) => a.t).filter((t) => cyr(t) && !t.includes(' ')), all: new Set([...g.w, ...g.alt.map((a) => a.t)].map(norm)) })).filter((g) => g.w && g.alts.length);
+  const at = (a) => (typeof a === 'string' ? a : a.t) || '';
+  const syn = st.syn.filter((g) => g.type === 'syn').map((g) => ({ w: g.w.find(cyr)?.replace(/^=/, ''), alts: g.alt.map(at).filter((t) => cyr(t) && !t.includes(' ')), all: new Set([...g.w.map((w) => w.replace(/^=/, '')), ...g.alt.map(at)].map(norm)) })).filter((g) => g.w && g.alts.length);
   const blank = rare.filter((x) => findTok(x.ex, x.t) >= 0 && x.ex.split(/\s+/).length >= 4);
   return (P = { rare, items, idioms, syn, ant: D.g.ant || [], blank, expr: [...items, ...idioms] });
 }

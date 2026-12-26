@@ -883,3 +883,23 @@ img.emj.tw{filter:drop-shadow(0 0 .5px #3b2b24) drop-shadow(0 0 .5px #3b2b24)}
 .ger-party{position:fixed;inset:0;pointer-events:none;z-index:50}.ger-party span{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px}
 @media(min-width:900px){.ger{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:20px;align-items:start}
 .ger>.ger-stage{grid-row:1/span 6;position:sticky;top:84px}.ger>*:not(.ger-stage){grid-column:2}.ger-say{margin-top:0}}
+/* 1-р үе: зоос, дэлгүүр, уралдаан */
+.ger-coins{text-align:center;background:#ffffff1a;border-radius:16px;padding:8px 14px}.ger-coins b{display:block;font:800 calc(24px * var(--fs)) Montserrat,sans-serif;color:var(--gold)}.ger-coins small{color:#bfd9d5}
+.ger-stage{position:relative}
+.ger-tog{position:absolute;right:8px;top:8px;display:flex;background:#fffd;border-radius:12px;padding:3px;gap:2px}
+.ger-tog button{border:0;background:none;border-radius:9px;padding:6px 12px;font-weight:700;font-size:13px;color:#3a2620;min-height:32px}.ger-tog button.on{background:var(--deep);color:#fff}
+.ger-race-btn{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;width:100%;border:0;border-radius:18px;padding:14px 16px;margin:10px 0;background:linear-gradient(135deg,#d6372f,#f08a24);color:#fff;box-shadow:0 5px 0 #9c2a1f;cursor:pointer}
+.ger-race-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #9c2a1f}
+.ger-race-btn span{grid-row:1/3;font-size:38px}.ger-race-btn b{font:800 calc(20px * var(--fs)) Montserrat,sans-serif}.ger-race-btn small{opacity:.92;font-size:calc(13px * var(--fs))}
+.ger-shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.gs{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);background:var(--card2);border-radius:14px;padding:10px 12px}
+.gs b{font-size:calc(15px * var(--fs))}.gs small{color:var(--mute);font-size:calc(12.5px * var(--fs));line-height:1.35;flex:1}
+.gs .btn,.gs .pill{min-height:38px;padding:6px 12px;font-size:calc(14px * var(--fs));box-shadow:none}
+.gs.own{background:color-mix(in srgb,#23935a 10%,var(--card));border-color:color-mix(in srgb,#23935a 35%,var(--line))}
+.gs.lock{opacity:.55}
+.race .ger-track{border-radius:16px;overflow:hidden;border:1px solid var(--line)}.race .ger-track svg{display:block;width:100%}
+.ger-track.shake{animation:shake .4s}
+.race .ger-q{min-height:240px}
+@media(min-width:900px){.ger.race{display:block}.race .ger-q{max-width:640px;margin:10px auto}}
+.ger-count{font:800 64px/1 Montserrat,sans-serif;text-align:center;color:var(--or2);padding:30px 0 6px;animation:pop .5s}
+.ger-res{text-align:center}.ger-medal{font-size:56px;display:block}.ger-res h2{margin:4px 0}

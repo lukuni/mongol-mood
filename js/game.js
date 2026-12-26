@@ -69,10 +69,10 @@ ${card('04', 'use', '#game/mission', 'Үгийн хэрэглээ', ms ? `Өнө
 
 // 1-р үе: Монгол гэр (онцлох карт)
 function gerCard() {
-  const S = gerState();
+  const S = gerState(); const n = (S.built || []).length; const c = Math.max(0, (S.coin?.e || 0) - (S.coin?.s || 0));
   const mini = '<svg viewBox="0 0 120 90" aria-hidden="true"><rect width="120" height="90" rx="14" fill="#8ecdf2"/><path d="M0 62Q60 50 120 60v30H0Z" fill="#86b954"/><path d="M22 70V50l38-20 38 20v20Z" fill="#fff8e8" stroke="#6b4527" stroke-width="2.5"/><path d="M22 50l38-20 38 20q-38 10-76 0Z" fill="#eadbb8" stroke="#6b4527" stroke-width="2.5"/><path d="M22 58q38 8 76 0" stroke="#2458a6" stroke-width="3" fill="none"/><path d="M53 70V56h14v14Z" fill="#c4502f" stroke="#5a1f10" stroke-width="2"/><circle cx="60" cy="24" r="5" fill="#eee" class="smoke"/></svg>';
-  const st = S.used ? '✅ Бүрэн давсан' : S.done ? '🎯 Даалгавар үлдсэн: сурсан хэллэгээ чатад хэрэглэ' : 'Шинэ';
-  return `<a class="ger-card" href="#game/ger">${mini}<span class="gc-b"><small>1-р үе · Эхний ээлж</small><b>Монгол гэр</b><span>Гэрээ буулгаж, тэмээндээ ачиж, нүүгээд шинэ бууцанд бариарай. Гэрийн хэсэг бүрт хэлц үг, эд бүрт зүйр үг сурна.</span><em>${st}${S.best ? ` · ${'⭐'.repeat(S.stars)} · ${S.best} сек` : ''}</em></span><span class="btn">${S.done ? 'Дахин тоглох' : 'Тоглох'} ›</span></a>`;
+  const st = S.used && n >= 14 ? '✅ Бүрэн давсан' : n ? `🏠 ${n}/14 бэлэн · 🪙 ${c} зоос` : 'Шинэ';
+  return `<a class="ger-card" href="#game/ger">${mini}<span class="gc-b"><small>1-р үе · Эхний ээлж</small><b>Монгол гэр</b><span>🏇 Үгийн уралдаанд морио уралдуулж зоос цуглуулаад, тэр зоосоороо гэрийнхээ хана, тооно, унь, эд хогшлоо худалдаж аваарай.</span><em>${st}</em></span><span class="btn">${n ? 'Үргэлжлүүлэх' : 'Тоглох'} ›</span></a>`;
 }
 
 /* ---------- 01 Өдрийн үг ---------- */
@@ -267,7 +267,7 @@ export async function gameShow(arg) {
   if (sub === 'daily') return daily();
   if (sub === 'quiz') return quizHome();
   if (sub === 'mission') return mission();
-  if (sub === 'ger') { G.tab = 'ger'; return gerShow(body(), G.ctx); }
+  if (sub === 'ger') { G.tab = 'ger'; return gerShow(body(), G.ctx, id); }
   if (sub === 'board') return board();
   if (sub === 'battle') { G.tab = 'battle'; return battleShow(id || null, { el: body(), hero: () => hero(true) }); }
   return hub();

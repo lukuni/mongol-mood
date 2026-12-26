@@ -1,10 +1,10 @@
-// 1-р үе: МОНГОЛ ГЭР — гэрээ буулгаж, тэмээндээ ачиж, нүүж, шинэ бууцанд барина.
-// Гэрийн хэсэг бүрийг хэлц үгээр, гэрийн эд бүрийг зүйр үгээр «нээнэ» (Demo 20 хэлц, 20 зүйр үг).
-// Зураг, үйл явдлыг Mongol_Mood_level1 загвараас авав.
+// 1-р үе: МОНГОЛ ГЭР — «Үгийн уралдаан»-д морио уралдуулж зоос цуглуулаад,
+// тэр зоосоороо гэрийнхээ хэсгүүд (шал, хана, тооно…) болон эд хогшлоо (авдар, ор, зуух…) худалдаж авч гэрээ бүтээнэ.
+// Уралдааны асуулт: Demo 20 хэлц, 20 зүйр үг + ойролцоо үг. Гэрийн зургийг Mongol_Mood_level1 загвараас авав.
 import { $, esc, toast, share, canShare, copy, norm } from './core.js';
 import { game, saveGame, today, uidNow } from './metrics.js';
 import { addPoints, shuffleR } from './score.js';
-import { D, loadGame } from './qgen.js';
+import { D, loadGame, pools, qSyn } from './qgen.js';
 
 /* [нэр, тайлбар, дүрс] */
 const G=[['Шал','Газраа тэгшлээд шалаа тавина.','<ellipse cx="160" cy="185" rx="112" ry="17" fill="#a8713c" stroke="#5a3a1f" stroke-width="2"/>'],
@@ -31,206 +31,190 @@ const insideSvg=(items)=>{const g=(id,a,b)=>'<linearGradient id="'+id+'" x1="0" 
 let lat='';for(let x=-10;x<320;x+=20)lat+='M'+x+' 140l45-60M'+x+' 80l45 60';let ray='';for(let x=0;x<=320;x+=20)ray+='M'+(160+(x-160)*.16)+' 30L'+x+' 80';
 return '<svg viewBox="0 0 320 210" aria-hidden="true"><defs>'+g('wd','#e0662f','#a8301c')+g('ir','#5b6066','#23262a')+g('mt','#f1d3a0','#a8713c')+'</defs><rect width="320" height="210" fill="#efe4c8"/><path d="'+ray+'" stroke="#d9772b" stroke-width="3"/><ellipse cx="160" cy="30" rx="27" ry="9" fill="#9fd3f5" stroke="#c4502f" stroke-width="5"/><path d="'+lat+'" stroke="#b9824a" stroke-width="2" fill="none"/><path d="M0 80h320" stroke="#c4502f" stroke-width="4"/><path d="M0 140h320v70H0Z" fill="#a8713c"/><ellipse cx="160" cy="178" rx="140" ry="28" fill="#8f2f2a"/><ellipse cx="160" cy="178" rx="122" ry="21" fill="none" stroke="#f2c14e" stroke-width="2" stroke-dasharray="7 5"/>'+items.map((x)=>x[5]).join('')+'</svg>'};
 
-/* ---------- тоглоомын явц ---------- */
-const STAGES = ['Буулгах', 'Ачих', 'Нүүх', 'Барих', 'Тохижуулах'];
-const TW = (cp, x, y, s) => `<image href="/emoji/tw/${cp}.svg" x="${x}" y="${y}" width="${s}" height="${s}"/>`;
-const CAMEL = '1f42b', HORSE = '1f40e';
-const RUNS_PER_DAY = 3; // өдөрт оноо өгөх тоглолт
-let X = null; // идэвхтэй тоглолт
+/* ---------- үнэ ---------- */
+const PRICE_PART = [20, 25, 30, 35, 35, 30, 40, 40, 30]; // G-ийн дарааллаар (барих дараалал)
+const PRICE_ITEM = [30, 35, 40, 30, 25]; // HW_RAW: Авдар, Ор, Зуух, Ширээ, Домбо
+const ITEM_NOTE = { 'Авдар': 'Эд хогшил, хувцсаа хадгалдаг будаг, хээтэй хайрцаг.', 'Ор': 'Гэрийн хойморын хоёр талд тавьдаг.', 'Зуух': 'Гэрийн голд байх гал голомт — дулаан, хоол унд.', 'Ширээ': 'Зочдод идээ ундаа засдаг.', 'Домбо': 'Сүүтэй цайгаа хийж, аягалдаг сав.' };
+const SHOP = [...G.map((g, i) => ({ id: 'p' + i, kind: 'part', i, name: g[0], note: g[1], price: PRICE_PART[i] })),
+  ...HW_RAW.map((h, i) => ({ id: 'f' + i, kind: 'item', i, name: h[0], note: ITEM_NOTE[h[0]] || '', price: PRICE_ITEM[i] }))];
+const COIN = { right: 4, place: [30, 20, 10, 4] };
+const RACE_N = 10;            // барианд хүрэх зөв хариулт
+const RACE_SEC = 90;          // уралдааны дээд хугацаа
+const RUNS_PER_DAY = 6;       // суралцах оноо өгөх уралдаан (зоос үргэлж)
 const grandma = '/stickers/bm/grandma.webp';
+const TW = (cp, x, y, s, flip) => `<image href="/emoji/tw/${cp}.svg" x="${flip ? -x - s : x}" y="${y}" width="${s}" height="${s}"${flip ? ' transform="scale(-1 1)"' : ''}/>`;
 
-function st8() { const g = game(); g.ger = g.ger || { best: 0, stars: 0, done: 0, task: false, used: false, learned: [], runs: { d: '', n: 0 } }; return g.ger; }
-export const gerState = st8;
-// чатад хэрэглэвэл 1-р үеийн даалгавар биелэх хэллэгүүд
+function S8() {
+  const g = game();
+  g.ger = { best: 0, stars: 0, done: 0, task: false, used: false, learned: [], runs: { d: '', n: 0 }, ...(g.ger || {}) };
+  g.ger.coin = g.ger.coin || { e: 0, s: 0 }; g.ger.built = g.ger.built || []; g.ger.races = g.ger.races || 0; g.ger.wins = g.ger.wins || 0;
+  return g.ger;
+}
+export const gerState = S8;
+const coins = () => { const c = S8().coin; return Math.max(0, c.e - c.s); };
 export const gerExprs = () => (D.g?.items || []).filter((x) => x.cat === 'chat');
+const partsDone = () => SHOP.filter((x) => x.kind === 'part' && S8().built.includes(x.id)).length;
+const allDone = () => S8().built.length >= SHOP.length;
 
-function mark(sentence, plain) {
-  const keys = plain.split(',').map((k) => norm(k).split(' ')[0]).filter((k) => k.length >= 3).map((k) => k.slice(0, Math.max(3, k.length - 2)));
-  let done = false;
-  return esc(sentence).replace(/[\p{L}-]+/gu, (w) => { if (done) return w; const n = norm(w); if (keys.some((k) => n.startsWith(k))) { done = true; return `<mark>${w}</mark>`; } return w; });
-}
-
-function frame(el) {
-  el.innerHTML = `<div class="gm-hero ger-head"><a class="back" href="#game">← Тоглоом</a><div class="gm-hrow"><div class="gm-hi"><h1 id="h-game">1-р үе · Монгол гэр</h1><p class="gm-title"><span class="gm-badge">🏠 Нүүдэл</span><small>Гэрээ буулгаж, нүүж, шинэ бууцанд барина. Хэсэг бүр нэг хэллэг!</small></p></div></div>
-<ol class="ger-steps" id="grSteps">${STAGES.map((s, i) => `<li data-i="${i}"><i>${i + 1}</i>${s}</li>`).join('')}</ol></div>
-<div class="gm-sec ger">
-<div class="ger-stage" id="grStage"></div>
-<div class="ger-say"><img src="${grandma}" alt="" width="52" height="52"><p id="grSay" role="status"></p></div>
-<p class="ger-hud" id="grHud"></p>
-<div class="ger-q" id="grQ" hidden></div>
-<div class="ger-ctl" id="grCtl"></div></div>`;
-}
-const $s = (id) => X.el.querySelector('#' + id);
-function scene(body, sky = '#8ecdf2', ground = '#86b954') {
-  $s('grStage').innerHTML = `<svg viewBox="0 0 320 210" aria-hidden="true"><rect width="320" height="210" fill="${sky}"/><g class="cloud" fill="#fff"><ellipse cx="55" cy="30" rx="35" ry="11"/><ellipse cx="80" cy="24" rx="20" ry="10"/></g><circle cx="276" cy="34" r="16" fill="#fff0a8"/><path d="M0 135L55 80l48 45 55-55 70 65 45-38 47 40v75H0Z" fill="#7f8f98"/><path d="M38 97l17-17 17 17-8-3-9 7-9-6Z" fill="#fff"/><path d="M0 160Q90 138 180 160T320 154v56H0Z" fill="${ground}"/>${body}</svg>`;
-}
-const gerArt = (k) => G.slice(0, k).map((x) => `<g class="drop">${x[2]}</g>`).join('');
-const say = (t) => { $s('grSay').innerHTML = t; };
-function hud() { $s('grHud').innerHTML = `${'❤️'.repeat(X.life)}${'🤍'.repeat(3 - X.life)} · ⭐ ${X.score}${X.combo > 1 ? ` · 🔥 x${X.combo}` : ''}`; }
-function stage(i) { X.stage = i; X.el.querySelectorAll('#grSteps li').forEach((li, k) => { li.className = k < i ? 'done' : k === i ? 'on' : ''; }); }
-const ctl = () => $s('grCtl');
-function btn(t, fn, cls = 'pill') { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = t; b.onclick = fn; ctl().append(b); return b; }
+let V = null; // идэвхтэй харагдац
+const $v = (sel) => V.el.querySelector(sel);
 function beep(f) { try { const a = beep.a = beep.a || new AudioContext(), o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.1, a.currentTime); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 0.22); o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + 0.22); } catch {} navigator.vibrate?.(25); }
-function bad(m) {
-  X.life--; X.combo = 0; beep(130);
-  const s = $s('grStage'); s.classList.remove('shake'); void s.offsetWidth; s.classList.add('shake');
-  say('«' + m + '»'); hud();
-  if (X.life <= 0) { ctl().innerHTML = ''; $s('grQ').hidden = true; say('«За миний хүү, амсхийгээд дахиад оролдъё.»'); btn('Дахин эхлэх ↻', () => gerShow(X.el, X.ctx), 'btn'); return false; }
-  return true;
-}
-function good(m) { X.combo++; X.score += 2 * Math.min(X.combo, 5); beep(380 + X.combo * 40); say(m); hud(); }
-
-// хэллэгийн асуулт: энгийн үгийг хэлц/зүйр үгээр солих
-function askExpr(it, pool, done) {
-  const q = $s('grQ'); ctl().querySelectorAll('button').forEach((b) => { b.dataset.was = b.hidden ? '1' : ''; b.hidden = true; });
-  const wrong = shuffleR(pool.filter((x) => x.t !== it.t && x.plain !== it.plain)).slice(0, 2);
-  const opts = shuffleR([it, ...wrong]);
-  const isZ = it.type === 'zuir';
-  q.hidden = false;
-  q.innerHTML = `<small class="gm-k">${isZ ? '📜 Зүйр үг' : '💬 Хэлц үг'}</small>
-<p class="ger-plain">«${isZ ? esc(it.ex[0]) : mark(it.ex[0], it.plain)}»</p>
-<p class="gm-ask">${isZ ? 'Энэ үед аль зүйр үгийг хэлэх вэ?' : `Тодруулсан энгийн үгийг аль хэлц үгээр солих вэ?`}</p>
-<div class="gm-opts">${opts.map((o, i) => `<button type="button" class="gm-o" data-i="${i}"><i>${i + 1}</i><span>${esc(o.t)}</span></button>`).join('')}</div><div id="grFb"></div>`;
-  let locked = false;
-  q.querySelectorAll('.gm-o').forEach((b) => b.onclick = () => {
-    if (locked) return; const o = opts[+b.dataset.i];
-    if (o !== it) { b.disabled = true; b.classList.add('wrong'); bad(isZ ? 'Энэ зүйр үг өөр утгатай шүү. Дахиад бодоорой.' : `«${o.t}» гэдэг нь «${o.plain}» гэсэн утгатай. Дахиад бодоорой.`); return; }
-    locked = true; b.classList.add('right'); q.querySelectorAll('.gm-o').forEach((x) => { x.disabled = true; });
-    if (!X.learned.includes(it.t)) X.learned.push(it.t);
-    good('✓ ' + esc(it.t) + ' — ' + esc(it.m));
-    $s('grFb').innerHTML = `<div class="gm-res ok"><div><p class="gm-v">Ингэж хэлбэл илүү гоё:</p><p class="gm-ex">${esc(it.ex[1])}</p></div></div>`;
-    const nb = document.createElement('button'); nb.type = 'button'; nb.className = 'btn'; nb.textContent = 'Үргэлжлүүлэх ›';
-    nb.onclick = () => { q.hidden = true; q.innerHTML = ''; ctl().querySelectorAll('button').forEach((x) => { x.hidden = x.dataset.was === '1'; }); done(); };
-    $s('grFb').append(nb); nb.focus({ preventScroll: true });
-  });
-  q.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-}
-
-/* 1, 4. буулгах ба барих */
-function work(build) {
-  let k = build ? 0 : G.length; scene(gerArt(k)); ctl().innerHTML = ''; stage(build ? 3 : 0);
-  say(build ? '«Шинэ бууц сайхан байна. Гэрээ барья! Хэсэг бүрийг тавихын өмнө хэлц үгээ ол.»' : '«Цаг боллоо! Гэрээ хурааж нүүхэд бэлд. Хамгийн сүүлд тавьсныг эхэлж авна.»');
-  const helts = shuffleR(gerExprs().filter((x) => x.type === 'helts'));
-  let qi = 0;
-  const order = [4, 8, 1, 6, 0, 3, 7, 2, 5].map((i) => [i, btn(G[i][0], () => pick(i))]);
-  function pick(i) {
-    const want = build ? k : k - 1;
-    if (i !== want) { bad(build ? `Хөөе, «${G[i][0]}» арай болоогүй ээ!` : 'Болгоомжтой! Эхлээд гадна талынхыг нь авна.'); return; }
-    const finish = () => {
-      k += build ? 1 : -1; scene(gerArt(k)); order.find((o) => o[0] === i)[1].hidden = true;
-      if (!build) good('📦 ' + G[i][0] + ': ' + G[i][1]); else say('✓ ' + G[i][0] + ': ' + G[i][1]);
-      if (k === (build ? G.length : 0)) { ctl().innerHTML = ''; if (build) decorStart(); else btn('Ачаагаа ачих 🐪 ›', load, 'btn'); }
-    };
-    if (!build) return finish();
-    askExpr(helts[qi++ % helts.length], gerExprs().filter((x) => x.type === 'helts'), () => ((i === 3 || i === 4) ? effort(i, finish) : finish()));
-  }
-}
-function effort(i, done) {
-  const keep = [...ctl().children]; keep.forEach((b) => { b.dataset.was = b.hidden ? '1' : ''; b.hidden = true; });
-  let v = 0; const need = i === 3 ? 6 : 10;
-  say(i === 3 ? '💪 Тооног өргө! Хурдан дар, удвал буугаад ирнэ.' : '🪵 Унинуудаа нэг нэгээр нь углаарай!');
-  const bar = document.createElement('progress'); bar.max = need; bar.value = 0; bar.className = 'ger-bar'; ctl().append(bar);
-  const b = btn(i === 3 ? '⬆️ Өргө!' : '➕ Унь угла', () => { beep(250 + v * 40); bar.value = ++v; if (v >= need) { clearInterval(iv); bar.remove(); b.remove(); keep.forEach((x) => { x.hidden = x.dataset.was === '1'; }); done(); } }, 'btn');
-  const iv = setInterval(() => { if (!bar.isConnected) return clearInterval(iv); if (i === 3 && v > 0) bar.value = --v; }, 600);
-}
-/* 2. ачих: тэмээний хоёр талд тэгш */
-function load() {
-  stage(1); let n = 0, L = 0, R = 0; ctl().innerHTML = '';
-  say('🐪 Ачаагаа тэмээний бөхний хоёр талд тэгш хуваарилж ач. Нэг тал хэт хүнд болбол тэмээ хазайна!');
-  const base = TW(CAMEL, 98, 78, 112); let bags = ''; scene(base);
-  [['Эсгий', 3], ['Хана', 3], ['Унь', 2], ['Тооно', 2], ['Авдар', 2], ['Тогоо', 2]].forEach(([t, w]) => {
-    const row = document.createElement('span'); row.className = 'ger-row'; ctl().append(row);
-    [['⬅️ ' + t, 0], [t + ' ➡️', 1]].forEach(([lab, side]) => {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'pill'; b.textContent = lab; row.append(b);
-      b.onclick = () => {
-        const nl = L + (side ? 0 : w), nr = R + (side ? w : 0);
-        if (Math.abs(nl - nr) > 3) { bad('Тэмээ хазайлаа! Нөгөө талд нь ач.'); return; }
-        L = nl; R = nr; bags += `<rect class="drop" x="${side ? 196 : 92}" y="${170 - (side ? R : L) * 7}" width="34" height="${w * 7}" rx="4" fill="${['#e9e2d2', '#c4502f', '#d9772b'][n % 3]}" stroke="#4a2c20"/>`;
-        scene(base + bags); row.remove(); good(`${t} ачлаа. Зүүн ${L} · баруун ${R}`);
-        if (++n === 6) { ctl().innerHTML = ''; btn('Нүүцгээе! 🐫 ›', move, 'btn'); }
-      };
-    });
-  });
-}
-/* 3. нүүх: замын асуулт */
-function move() {
-  stage(2);
-  const Q = [['Замд гол таарлаа. Яах вэ?', ['Гүехэн гарам хайна', 'Хамгийн нарийхан гүн газраар орно'], 'Гарам нь өргөн, гүехэн газар байдаг.'],
-    ['Хаана буудаллах вэ?', ['Ус, бэлчээр ойр цэвэр газар', 'Өөр айлын хуучин бууц дээр'], 'Уламжлалт ёсоор бусдын хуучин бууцан дээр гэр барихаас цээрлэдэг.'],
-    ['Гэрийн хаалгыг аль зүгт харуулах вэ?', ['Урагш', 'Хойш'], 'Монгол гэрийн хаалга урагшаа хардаг.']];
-  let q = 0;
-  const ask = () => {
-    ctl().innerHTML = '';
-    if (q === Q.length) { scene(TW(CAMEL, 120, 120, 64)); say('«Хүрээд ирлээ! Одоо гэрээ барья.»'); btn('Гэрээ барих 🔨 ›', () => work(true), 'btn'); return; }
-    const [text, a, why] = Q[q];
-    scene(`<g class="walk">${TW(CAMEL, 0, 138, 50)}${TW(CAMEL, 46, 138, 50)}${TW(HORSE, 92, 140, 48)}</g>` + (q === 0 ? '<path d="M230 150q-30 30 10 60h35q-35-30-5-60Z" fill="#4fb0da"/>' : ''), '#f7c98a', '#c9a45c');
-    say('❓ ' + text);
-    [q % 2, 1 - (q % 2)].forEach((j) => btn(a[j], () => { if (j) { bad(why); return; } q++; good('✓ ' + why); ask(); }));
-  };
-  ask();
-}
-/* 5. гэрээ тохижуулах: эд бүрт нэг зүйр үг */
-function decorStart() {
-  stage(4); ctl().innerHTML = '';
-  const zu = shuffleR(gerExprs().filter((x) => x.type === 'zuir'));
-  const items = HW_RAW; const placed = [];
-  const next = (i) => {
-    $s('grStage').innerHTML = insideSvg(placed);
-    if (i === items.length) return finish();
-    const it = zu[i % zu.length];
-    say(`«${items[i][0]}-аа тавья. Энэ үед ямар зүйр үг хэлэх вэ?»`);
-    askExpr(it, gerExprs().filter((x) => x.type === 'zuir'), () => { placed.push(items[i]); next(i + 1); });
-  };
-  say('«Гэр маань бослоо! Одоо дотор нь тохижуулъя. Эд бүрийг тавихын өмнө тохирох зүйр үгийг ол.»');
-  $s('grStage').innerHTML = insideSvg([]);
-  btn('Тохижуулж эхлэх 🪑 ›', () => { ctl().innerHTML = ''; next(0); }, 'btn');
-}
-function finish() {
-  const S = st8(); const sec = Math.round((Date.now() - X.t0) / 1000); const stars = X.life; const rec = !S.best || sec < S.best;
-  if (S.runs.d !== today()) S.runs = { d: today(), n: 0 };
-  const paid = S.runs.n < RUNS_PER_DAY; S.runs.n++;
-  S.stars = Math.max(S.stars || 0, stars); if (rec) S.best = sec; S.done = (S.done || 0) + 1; S.task = true;
-  S.learned = [...new Set([...(S.learned || []), ...X.learned])].slice(0, 60);
-  saveGame();
-  const pts = paid ? addPoints('learn', X.score) : 0;
-  stage(5); ctl().innerHTML = '';
-  $s('grStage').innerHTML = insideSvg(HW_RAW).replace('</svg>', '<circle class="smoke" cx="160" cy="24" r="8" fill="#fff"/></svg>');
-  say('«Мундаг байна! Цайгаа уугаарай. Одоо сурсан хэллэгээсээ нэгийг найздаа бичээд үзээрэй.»');
-  const learned = X.learned.map((t) => gerExprs().find((x) => x.t === t)).filter(Boolean);
-  $s('grHud').innerHTML = `${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)} · ${X.score} оноо · ${sec} секунд${rec ? ' · шинэ амжилт!' : ''}`;
-  const q = $s('grQ'); q.hidden = false;
-  q.innerHTML = `<div class="gm-chips"><span>📘 ${pts ? `+${pts} суралцах оноо` : 'Өнөөдрийн оноо авсан — дасгал'}</span><span>🏠 ${learned.length} хэллэг сурлаа</span></div>
-${S.used ? '<p class="gm-note">✓ 1-р үеийн даалгавар биелсэн.</p>' : `<p class="gm-note">🎯 <b>Даалгавар:</b> сурсан хэллэгээсээ нэгийг найздаа чатаар бичээрэй — +50 хэрэглээний оноо, 1-р үе бүрэн давна.</p>`}
-<h3 class="gm-h">Энэ удаа сурсан хэллэгүүд</h3><ul class="gm-miss">${learned.map((x) => `<li><b>${esc(x.t)}</b><span>${esc(x.m)} — <i>${esc(x.ex[1])}</i></span></li>`).join('')}</ul>`;
-  btn('💬 Найздаа бичих', () => { location.hash = '#chat'; }, 'btn');
-  btn('Дахин нүүх ↻', () => gerShow(X.el, X.ctx));
-  btn('🤝 Найзаа уриалах', () => { const t = `Би Mongol Mood-д монгол гэрээ ${sec} секундэд нүүлгэж, ${learned.length} хэллэг сурлаа! Чи чадах уу?`; if (canShare) share(t); else copy(t, 'Хуулагдлаа'); });
-  try { party(); } catch {}
-}
 function party() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const b = document.createElement('div'); b.className = 'ger-party'; b.setAttribute('aria-hidden', 'true'); document.body.append(b);
   for (let i = 0; i < 36; i++) { const c = document.createElement('span'); c.style.cssText = `left:${(i * 29) % 100}%;background:${['#f2c14e', '#e8503f', '#2f80ed', '#2e9e63'][i % 4]}`; b.append(c); c.animate?.([{ transform: 'none' }, { transform: `translate(${i % 2 ? 40 : -40}px,100vh) rotate(540deg)` }], { duration: 1200 + i * 29, fill: 'forwards' }); }
   setTimeout(() => b.remove(), 2600);
 }
+function mark(sentence, plain) {
+  const keys = plain.split(',').map((k) => norm(k).split(' ')[0]).filter((k) => k.length >= 3).map((k) => k.slice(0, Math.max(3, k.length - 2)));
+  let done = false;
+  return esc(sentence).replace(/[\p{L}-]+/gu, (w) => { if (done) return w; const n = norm(w); if (keys.some((k) => n.startsWith(k))) { done = true; return `<mark>${w}</mark>`; } return w; });
+}
 
-export async function gerShow(el, ctx) {
+/* ---------- гэрийн зураг ---------- */
+function outside(built, extra = '') {
+  const parts = G.map((g, i) => (built.includes('p' + i) ? `<g class="${V?.fresh === 'p' + i ? 'drop' : ''}">${g[2]}</g>` : '')).join('');
+  return `<svg viewBox="0 0 320 210" aria-hidden="true"><rect width="320" height="210" fill="#8ecdf2"/><g class="cloud" fill="#fff"><ellipse cx="55" cy="30" rx="35" ry="11"/><ellipse cx="80" cy="24" rx="20" ry="10"/></g><circle cx="276" cy="34" r="16" fill="#fff0a8"/><path d="M0 135L55 80l48 45 55-55 70 65 45-38 47 40v75H0Z" fill="#7f8f98"/><path d="M38 97l17-17 17 17-8-3-9 7-9-6Z" fill="#fff"/><path d="M0 160Q90 138 180 160T320 154v56H0Z" fill="#86b954"/>${parts}${extra}</svg>`;
+}
+function interior(built) {
+  const items = HW_RAW.filter((h, i) => built.includes('f' + i));
+  return insideSvg(items);
+}
+
+/* ---------- 1-р үеийн нүүр: гэр + дэлгүүр ---------- */
+function home(msg) {
+  const S = S8(); const c = coins(); const pd = partsDone(); const total = SHOP.length; const n = S.built.length;
+  const inside = pd === G.length && V.view !== 'out';
+  const nextPart = SHOP.find((x) => x.kind === 'part' && !S.built.includes(x.id));
+  V.el.innerHTML = `<div class="gm-hero ger-head"><a class="back" href="#game">← Тоглоом</a>
+<div class="gm-hrow"><div class="gm-hi"><h1 id="h-game">1-р үе · Монгол гэр</h1><p class="gm-title"><span class="gm-badge">🏠 ${n}/${total}</span><small>Уралдаанд түрүүлж зоос цуглуулаад гэрээ бүтээгээрэй!</small></p>
+<div class="gm-bar"><i style="width:${Math.round((n / total) * 100)}%"></i></div></div>
+<div class="ger-coins" aria-label="Зоос"><b>🪙 ${c}</b><small>зоос</small></div></div></div>
+<div class="gm-sec ger">
+<div class="ger-stage">${inside ? interior(S.built) : outside(S.built, allDone() ? '<circle class="smoke" cx="160" cy="55" r="9" fill="#eee"/>' : '')}
+${pd === G.length ? `<div class="ger-tog" role="group" aria-label="Харах"><button type="button" class="${inside ? '' : 'on'}" data-gv="out">Гадна</button><button type="button" class="${inside ? 'on' : ''}" data-gv="in">Дотор</button></div>` : ''}</div>
+<div class="ger-say"><img src="${grandma}" alt="" width="52" height="52"><p role="status">${msg || (allDone() ? '«Гэр маань бүрэн бүтэн боллоо! Одоо сурсан хэллэгээ найздаа бичээрэй.»' : n === 0 ? '«Миний хүү, шинэ бууцандаа гэр барья. Эхлээд морио уралдуулж зоос цуглуул!»' : nextPart ? `«Дараа нь <b>${esc(nextPart.name)}</b> хэрэгтэй. ${esc(nextPart.note)}»` : '«Гэр бослоо! Одоо дотор нь тохижуулъя.»')}</p></div>
+<button type="button" class="ger-race-btn" data-g8="race"><span>🏇</span><b>Үгийн уралдаан</b><small>Зөв хариулт бүр морийг тань урагшлуулна · зөв бүр +${COIN.right} 🪙 · 1-р байр +${COIN.place[0]} 🪙</small></button>
+${S.task && !S.used ? '<p class="gm-note">🎯 <b>Даалгавар:</b> уралдаанд сурсан хэллэгээсээ нэгийг найздаа чатаар бичээрэй — +50 хэрэглээний оноо. <a href="#chat">Чат руу ›</a></p>' : ''}
+${S.used && allDone() ? '<p class="gm-note">✅ 1-р үе бүрэн давлаа! Удахгүй 2-р үе нэмэгдэнэ.</p>' : ''}
+<h3 class="gm-h">🛒 Гэрийн дэлгүүр</h3>
+<div class="ger-shop">${SHOP.map((x) => {
+    const own = S.built.includes(x.id);
+    const locked = !own && (x.kind === 'part' ? x !== nextPart : pd < G.length);
+    const can = !own && !locked && c >= x.price;
+    return `<div class="gs ${own ? 'own' : locked ? 'lock' : ''}"><b>${x.kind === 'part' ? '🪵' : '🏺'} ${esc(x.name)}</b><small>${own ? 'Байгаа ✓' : locked ? (x.kind === 'part' ? 'Дарааллаараа нээгдэнэ' : 'Гэр бослоо нээгдэнэ') : esc(x.note)}</small>${own ? '' : `<button type="button" class="${can ? 'btn' : 'pill'}" data-buy="${x.id}" ${can ? '' : 'disabled'}>🪙 ${x.price}</button>`}</div>`;
+  }).join('')}</div>
+<p class="mute">Гэрийн хэсгүүдийг барих дарааллаар нь авна: шал → хаалга → хана → тооно, багана → унь → цаваг → эсгий → бүрээс → бүслүүр, өрх. Гэр боссоны дараа эд хогшлоо авна.</p>
+${S.races ? `<p class="mute">🏇 ${S.races} уралдаан · 🥇 ${S.wins} түрүү${S.best ? ` · хамгийн хурдан ${S.best} сек` : ''}</p>` : ''}
+</div>`;
+  V.fresh = null;
+}
+function buy(id) {
+  const S = S8(); const x = SHOP.find((y) => y.id === id); if (!x || S.built.includes(id)) return;
+  if (coins() < x.price) { toast('Зоос хүрэлцэхгүй байна — уралдаанд дахиад ороорой 🏇'); return; }
+  S.coin.s += x.price; S.built.push(id); saveGame(); beep(600);
+  V.fresh = id; V.view = x.kind === 'item' ? 'in' : 'out';
+  const done = allDone();
+  if (done) { S.done = 1; S.task = true; saveGame(); party(); addPoints('learn', 50); }
+  home(done ? '«Гэр маань бүрэн бүтэн боллоо! Мундаг байна. +50 суралцах оноо. Одоо сурсан хэллэгээ найздаа бичээрэй.»' : `«✓ ${esc(x.name)} — ${esc(x.note)}»`);
+}
+
+/* ---------- Үгийн уралдаан ---------- */
+function raceQuestions(n) {
+  const ex = gerExprs(); const out = [];
+  const exQ = (it) => {
+    const pool = ex.filter((x) => x.type === it.type && x.t !== it.t && x.plain !== it.plain);
+    const wrong = shuffleR(pool).slice(0, 2);
+    if (Math.random() < 0.6) return { k: it.type === 'zuir' ? '📜 Зүйр үг' : '💬 Хэлц үг', html: `«${it.type === 'zuir' ? esc(it.ex[0]) : mark(it.ex[0], it.plain)}»`, ask: it.type === 'zuir' ? 'Аль зүйр үг тохирох вэ?' : 'Тодруулсан үгийн оронд аль хэлц үг вэ?', opts: shuffleR([it.t, ...wrong.map((w) => w.t)]), ok: it.t, it };
+    return { k: it.type === 'zuir' ? '📜 Зүйр үгийн утга' : '💬 Хэлц үгийн утга', html: `<b>${esc(it.t)}</b>`, ask: 'Утга нь аль вэ?', opts: shuffleR([it.m, ...wrong.map((w) => w.m)]), ok: it.m, it, long: true };
+  };
+  const synQ = () => { const P = pools().syn; const q = qSyn(P[Math.floor(Math.random() * P.length)], Math.random); return { k: '🤝 Ойролцоо үг', html: `<b>${esc(q.prompt)}</b>`, ask: q.ask, opts: q.opts.slice(0, 3).includes(q.ok) ? q.opts.slice(0, 3) : shuffleR([q.ok, ...q.opts.filter((o) => o !== q.ok).slice(0, 2)]), ok: q.ok }; };
+  const order = shuffleR(ex);
+  for (let i = 0; out.length < n; i++) out.push(i % 4 === 3 ? synQ() : exQ(order[i % order.length]));
+  return out;
+}
+const RIVALS = [{ name: 'Хүрэн', col: '#a0522d', sec: 52 }, { name: 'Саарал', col: '#8a9aa6', sec: 64 }, { name: 'Халзан', col: '#c9a227', sec: 76 }];
+function race() {
+  const qs = raceQuestions(RACE_N * 3);
+  const R = { qi: 0, right: 0, wrong: 0, t0: 0, stall: 0, done: false, miss: [], seen: [], riv: RIVALS.map((r) => ({ ...r, sec: r.sec * (0.85 + Math.random() * 0.3), fin: 0 })) };
+  V.race = R;
+  V.el.innerHTML = `<div class="gm-hero ger-head"><a class="back" href="#game/ger">← Гэр рүү</a><div class="gm-hrow"><div class="gm-hi"><h1 id="h-game">🏇 Үгийн уралдаан</h1><p class="gm-title"><span class="gm-badge">🪙 ${coins()}</span><small>${RACE_N} зөв хариулбал бариа. Буруу бол морь бүдэрнэ!</small></p></div></div></div>
+<div class="gm-sec ger race">
+<div class="ger-track" id="rcTrack"></div>
+<p class="ger-hud" id="rcHud"></p>
+<div class="ger-q" id="rcQ"></div></div>`;
+  const lanes = [{ name: 'Та', col: '#d6372f', me: true }, ...R.riv];
+  const draw = () => {
+    const now = (performance.now() - R.t0) / 1000;
+    const pos = lanes.map((l) => (l.me ? R.right / RACE_N : Math.min(1, R.t0 ? now / l.sec : 0)));
+    $v('#rcTrack').innerHTML = `<svg viewBox="0 0 320 150" aria-hidden="true"><rect width="320" height="150" fill="#9fd3f5"/><path d="M0 40L50 18l40 16 50-22 60 24 50-14 70 20V40Z" fill="#8c9a86"/><rect y="38" width="320" height="112" fill="#b9d27a"/>${lanes.map((l, i) => `<path d="M0 ${64 + i * 26}h320" stroke="#a3bd62" stroke-width="1.5" stroke-dasharray="6 5"/><rect x="0" y="${41 + i * 26}" width="44" height="20" fill="#ffffffb0"/><text x="4" y="${55 + i * 26}" font-size="8.5" font-weight="800" fill="${l.me ? '#b0201a' : '#3a4a20'}">${l.me ? 'Та' : l.name}</text>`).join('')}<rect x="294" y="40" width="8" height="110" fill="#fff"/><rect x="294" y="40" width="8" height="110" fill="url(#chk)" opacity=".8"/><defs><pattern id="chk" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#222"/><rect x="4" y="4" width="4" height="4" fill="#222"/></pattern></defs>${lanes.map((l, i) => `<g transform="translate(${46 + pos[i] * 222} ${38 + i * 26})">${TW('1f40e', 0, 0, 26, true)}<circle cx="15" cy="4" r="4" fill="${l.col}" stroke="#3a2620" stroke-width="1"/></g>`).join('')}</svg>`;
+    R.riv.forEach((r, i) => { if (!r.fin && pos[i + 1] >= 1) r.fin = now; });
+  };
+  const hud = () => { const left = Math.max(0, RACE_SEC - (performance.now() - R.t0) / 1000); $v('#rcHud').innerHTML = `✅ ${R.right}/${RACE_N} · ❌ ${R.wrong} · ⏱️ ${Math.ceil(left)} · 🪙 +${R.right * COIN.right}`; };
+  const ask = () => {
+    const q = qs[R.qi++ % qs.length]; R.cur = q;
+    $v('#rcQ').innerHTML = `<small class="gm-k">${q.k}</small><p class="ger-plain">${q.html}</p><p class="gm-ask">${esc(q.ask)}</p><div class="gm-opts">${q.opts.map((o, i) => `<button type="button" class="gm-o${q.long ? ' long' : ''}" data-ri="${i}"><i>${i + 1}</i><span>${esc(o)}</span></button>`).join('')}</div>`;
+  };
+  const end = () => {
+    if (R.done) return; R.done = true; clearInterval(R.tick); draw();
+    const S = S8(); const sec = Math.round((performance.now() - R.t0) / 1000);
+    const finished = R.right >= RACE_N;
+    const place = finished ? 1 + R.riv.filter((r) => r.fin && r.fin < sec).length : 4;
+    const gain = R.right * COIN.right + (finished ? COIN.place[place - 1] : 0);
+    S.coin.e += gain; S.races++; if (place === 1) S.wins++; if (finished && (!S.best || sec < S.best)) S.best = sec;
+    S.task = true; S.learned = [...new Set([...(S.learned || []), ...R.seen])].slice(0, 80);
+    if (S.runs.d !== today()) S.runs = { d: today(), n: 0 };
+    const paid = S.runs.n < RUNS_PER_DAY; S.runs.n++; saveGame();
+    const pts = paid ? addPoints('learn', R.right * 2 + (place === 1 ? 10 : 0)) : 0;
+    if (place === 1) party();
+    const medal = ['🥇', '🥈', '🥉', '🏁'][place - 1];
+    $v('#rcHud').innerHTML = '';
+    $v('#rcQ').innerHTML = `<div class="ger-res"><span class="ger-medal">${medal}</span><h2>${finished ? `${place}-р байр!` : 'Хугацаа дууслаа'}</h2>
+<p>${R.right} зөв · ${R.wrong} буруу · ${sec} сек</p>
+<div class="gm-chips"><span>🪙 +${gain} зоос</span>${pts ? `<span>📘 +${pts} суралцах оноо</span>` : ''}</div>
+<p class="mute">Нийт зоос: <b>🪙 ${coins()}</b></p>
+<div class="gm-acts"><a class="btn" href="#game/ger">🛒 Гэр рүү, худалдан авах</a><button type="button" class="pill" data-g8="race">🏇 Дахин уралдах</button></div>
+${R.miss.length ? `<h3 class="gm-h">Давтах нь</h3><ul class="gm-miss">${R.miss.slice(0, 6).map((it) => `<li><b>${esc(it.t)}</b><span>${esc(it.m)} — <i>${esc(it.ex[1])}</i></span></li>`).join('')}</ul>` : ''}</div>`;
+  };
+  $v('#rcQ').onclick = (e) => {
+    const b = e.target.closest('[data-ri]'); if (!b || R.done || performance.now() < R.stall) return;
+    const q = R.cur; const ok = q.opts[+b.dataset.ri] === q.ok;
+    if (ok) { R.right++; beep(500 + R.right * 30); if (q.it && !R.seen.includes(q.it.t)) R.seen.push(q.it.t); b.classList.add('right'); }
+    else { R.wrong++; beep(130); b.classList.add('wrong'); if (q.it && !R.miss.includes(q.it)) R.miss.push(q.it); R.stall = performance.now() + 1200; $v('#rcTrack').classList.add('shake'); setTimeout(() => $v('#rcTrack')?.classList.remove('shake'), 400); }
+    draw(); hud();
+    if (R.right >= RACE_N) return end();
+    setTimeout(() => { if (!R.done) ask(); }, ok ? 250 : 1200);
+  };
+  // 3-2-1
+  draw(); let c = 3;
+  $v('#rcQ').innerHTML = `<div class="ger-count" id="rcCount">3</div><p class="mute" style="text-align:center">Бэлдээрэй…</p>`;
+  const cd = setInterval(() => { c--; const el = $v('#rcCount'); if (!el) return clearInterval(cd); if (c > 0) { el.textContent = c; beep(400); } else { clearInterval(cd); beep(800); el.textContent = 'Гийнгоо!'; setTimeout(() => { R.t0 = performance.now(); ask(); hud(); R.tick = setInterval(() => { if (!V.el.isConnected || !$v('#rcTrack')) return clearInterval(R.tick); draw(); hud(); if ((performance.now() - R.t0) / 1000 >= RACE_SEC) end(); }, 200); }, 500); } }, 700);
+}
+
+/* ---------- эхлэл ---------- */
+export async function gerShow(el, ctx, arg) {
   try { await loadGame(); } catch { el.innerHTML = '<p class="t-hint">Ачаалж чадсангүй. Хуудсаа дахин ачаална уу.</p>'; return; }
-  X = { el, ctx, life: 3, score: 0, combo: 0, t0: 0, stage: -1, learned: [] };
-  frame(el); scene(gerArt(G.length) + '<circle class="smoke" cx="160" cy="55" r="9" fill="#eee"/>');
-  const S = st8();
-  say('«Өвөлжөө рүүгээ нүүх цаг боллоо, туслаач! Замдаа хэлц үг, зүйр үг заая.»');
-  $s('grHud').textContent = S.best ? `Дээд амжилт: ${S.best} сек · ${'⭐'.repeat(S.stars)}` : '3 амьтай. Алдаагүй дараалбал оноо үржинэ.';
-  if (S.task && !S.used) { const q = $s('grQ'); q.hidden = false; q.innerHTML = '<p class="gm-note">🎯 Даалгавар: сурсан хэллэгээсээ нэгийг найздаа чатаар бичээрэй (+50).</p>'; }
-  btn('▶️ Эхлэх', () => { X.t0 = Date.now(); $s('grQ').hidden = true; hud(); work(false); }, 'btn');
+  if (V?.race && !V.race.done) clearInterval(V.race.tick);
+  V = { el, ctx, view: V?.view || null };
+  if (!el.dataset.g8) {
+    el.dataset.g8 = 1;
+    el.addEventListener('click', (e) => {
+      if (!V || V.el !== el) return;
+      const by = e.target.closest('[data-buy]'); if (by) return buy(by.dataset.buy);
+      const gv = e.target.closest('[data-gv]'); if (gv) { V.view = gv.dataset.gv; return home(); }
+      const a = e.target.closest('[data-g8]')?.dataset.g8; if (a === 'race') { history.replaceState(null, '', '#game/ger/race'); race(); }
+    });
+  }
+  if (arg === 'race') return race();
+  home();
 }
 // чатад хэрэглэсэн үед 1-р үеийн даалгаврыг шалгах (game.js-ээс дуудна)
 export function gerTaskCheck(found, exprId) {
-  const S = st8(); if (!S.task || S.used || !found.length) return 0;
+  const S = S8(); if (!S.task || S.used || !found.length) return 0;
   const ids = new Set(gerExprs().map((x) => exprId(x.t)).filter(Boolean));
   if (!found.some((f) => ids.has(f.id))) return 0;
   S.used = true; saveGame();
   const n = addPoints('use', 50);
-  setTimeout(() => { toast('🎉 1-р үе «Монгол гэр» бүрэн давлаа! +50 хэрэглээний оноо'); party(); }, 2200);
+  setTimeout(() => { toast('🎉 Сурсан хэллэгээ хэрэглэлээ! 1-р үеийн даалгавар биеллээ · +50 хэрэглээний оноо'); party(); }, 2200);
   return n;
 }

@@ -67,16 +67,21 @@ function initAuth() {
 
 /* =================== ТУСЛАХ: ойролцоо үг + хэлэх санаа =================== */
 // input/textarea дээр бичих үед: ойролцоо үг, ховор үг, хэлц үг (зүйр үг, ерөөлийг түр хасав) + Бяцхан Монгол стикер
+// Эхний ээлжинд чатад зөвхөн ойролцоо, ижил төстэй үг санал болгоно (ховор үг, хэлц үг, зүйр үг, стикерийг түр хасав).
+// Буцааж нээхдээ ASSIST_TYPES-д 'rare', 'idiom', 'zuir' нэмж, ASSIST_STICKERS = true болгоно.
+const ASSIST_TYPES = new Set(['syn', 'hon', 'loan']);
+const ASSIST_STICKERS = false;
 const ALT_LAB = { syn: 'Ойролцоо үг', hon: 'Хүндэтгэлийн үг', loan: 'Монголоор', rare: 'Ховор үг', idiom: 'Хэлц үг', zuir: 'Зүйр үг' };
 function assist(input, box, { onPhrase, replyCtx }) {
   const draw = () => {
     const v = input.value;
     if (!v.trim()) {
-      const r = replyCtx?.(); const sk = r ? replyStickers(r) : [];
+      const r = ASSIST_STICKERS ? replyCtx?.() : null; const sk = r ? replyStickers(r) : [];
       box.innerHTML = sk.length ? `<span class="a-lab">Стикерээр хариулах:</span>` + sk.map((x) => `<button type="button" class="s" data-s="${x.id}" aria-label="Стикер: ${esc(x.label)}">${stickerSvg(x.id, false)}</button>`).join('') : '';
       box.dataset.mode = sk.length ? 'reply' : ''; box._lw = ''; return;
     }
-    const alt = wordAltsFor(v), sk = stickersForText(v).slice(0, 4);
+    let alt = wordAltsFor(v); const sk = ASSIST_STICKERS ? stickersForText(v).slice(0, 4) : [];
+    if (alt) { alt = { ...alt, items: alt.items.filter((a) => ASSIST_TYPES.has(a.type)) }; if (!alt.items.length) alt = null; }
     if (alt && box.id === 'tAssist' && ['Ахмад', 'Гэр бүл'].includes(relOf(curPartner()?.id))) alt.items.sort((a, b) => (b.type === 'hon') - (a.type === 'hon'));
     let h = '';
     if (alt) {

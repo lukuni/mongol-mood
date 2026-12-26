@@ -87,13 +87,13 @@ export function replyHint(text) {
   for (const p of st.P) if (p.reply && p._n.length >= 5 && n.includes(p._n) && (!best || p._n.length > best._n.length)) best = p;
   return best;
 }
-const visibleSt = () => Object.values(STICKERS).filter((s) => !PACKS.find((p) => p.id === s.pack)?.hidden);
+const visibleSt = () => Object.values(STICKERS).filter((s) => !s.hidden && !PACKS.find((p) => p.id === s.pack)?.hidden);
 export const stickersFor = (id) => { const l = byUse(visibleSt().filter((s) => s.intents.includes(id)), 'sticker'); return [...l.filter((s) => s.img), ...l.filter((s) => !s.img)]; };
 // бичиж буй текстэд тохирох Бяцхан Монгол стикер (түлхүүр үгээр, эс бөгөөс утгаар)
 export function stickersForText(text) {
   const n = norm(text); if (n.length < 2) return [];
   const words = n.split(' ');
-  const hit = Object.values(STICKERS).filter((s) => s._kw?.some((k) => k && (k.includes(' ') ? n.includes(k) : words.some((w) => w === k || (k.length >= 4 && w.startsWith(k.slice(0, Math.max(4, k.length - 2))))))));
+  const hit = Object.values(STICKERS).filter((s) => !s.hidden && s._kw?.some((k) => k && (k.includes(' ') ? n.includes(k) : words.some((w) => w === k || (k.length >= 4 && w.startsWith(k.slice(0, Math.max(4, k.length - 2))))))));
   const it = st.match(text);
   const more = it ? stickersFor(it.id).filter((s) => s.img && !hit.includes(s)) : [];
   return byUse([...hit, ...more], 'sticker').slice(0, 6);
@@ -205,7 +205,7 @@ export function pickSticker(title = 'Стикер сонгох') {
   return new Promise((resolve) => {
     let picked = null;
     const m = openModal(`<div class="m-h"><b>${esc(title)}</b><button class="x" data-close aria-label="Хаах">✕</button></div>` +
-      VISIBLE_PACKS.map((pk) => `<h3 class="m-pk">${esc(pk.name)}</h3><div class="m-st">${Object.values(STICKERS).filter((s) => s.pack === pk.id).map((s) => `<button data-s="${s.id}" title="${esc(s.label)}" aria-label="${esc(s.label)}">${stickerSvg(s.id, false)}</button>`).join('')}</div>`).join(''),
+      VISIBLE_PACKS.map((pk) => `<h3 class="m-pk">${esc(pk.name)}</h3><div class="m-st">${Object.values(STICKERS).filter((s) => s.pack === pk.id && !s.hidden).map((s) => `<button data-s="${s.id}" title="${esc(s.label)}" aria-label="${esc(s.label)}">${stickerSvg(s.id, false)}</button>`).join('')}</div>`).join(''),
     { cls: 'wide', layer: 2, onClose: () => resolve(picked) });
     m.addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (b) { picked = b.dataset.s; closeModal(2); } });
   });
@@ -222,7 +222,7 @@ export function confirmBox(text, yes = 'Тийм', danger = false) {
 export function trayHtml(pack) {
   return {
     tabs: VISIBLE_PACKS.map((p) => `<button role="tab" data-pk="${p.id}" aria-selected="${p.id === pack}">${esc(p.name)}</button>`).join(''),
-    items: Object.values(STICKERS).filter((s) => s.pack === pack).map((s) => `<button data-s="${s.id}" title="${esc(s.label)}" aria-label="Стикер: ${esc(s.label)}">${stickerSvg(s.id, false)}</button>`).join(''),
+    items: Object.values(STICKERS).filter((s) => s.pack === pack && !s.hidden).map((s) => `<button data-s="${s.id}" title="${esc(s.label)}" aria-label="Стикер: ${esc(s.label)}">${stickerSvg(s.id, false)}</button>`).join(''),
   };
 }
 export { skel };

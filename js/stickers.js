@@ -335,18 +335,6 @@ ${eyes(100, 114, 17, 'fierce', .95)}${blush(100, 128, 28)}${mouth(100, 130, 'gri
   who: 'Мандухай сэцэн хатан', story: '15-р зуунд задарсан монголчуудыг дахин нэгтгэж, Батмөнх Даян хааныг өсгөн хүмүүжүүлсэн. Өөрөө цэрэг удирдан тулалдсан баатар хатан.'
 });
 
-add('khutulun', 'khaad', 'Барилдах уу?', ['naadam', 'congrats', 'exam'], () => `
-<path d="M66 156 L24 140" fill="none" stroke="${K}" stroke-width="28" stroke-linecap="round"/><path d="M66 156 L24 140" fill="none" stroke="#2fa596" stroke-width="20" stroke-linecap="round"/><path d="M24 140 L30 98" fill="none" stroke="${K}" stroke-width="22" stroke-linecap="round"/><path d="M24 140 L30 98" fill="none" stroke="${SKIN}" stroke-width="14" stroke-linecap="round"/><circle cx="31" cy="92" r="13" fill="${SKIN}" ${SK}/>
-<path d="M134 156 L176 140" fill="none" stroke="${K}" stroke-width="28" stroke-linecap="round"/><path d="M134 156 L176 140" fill="none" stroke="#2fa596" stroke-width="20" stroke-linecap="round"/><path d="M176 140 L170 98" fill="none" stroke="${K}" stroke-width="22" stroke-linecap="round"/><path d="M176 140 L170 98" fill="none" stroke="${SKIN}" stroke-width="14" stroke-linecap="round"/><circle cx="169" cy="92" r="13" fill="${SKIN}" ${SK}/>
-<path d="M18 124q8-10 18-6M182 124q-8-10-18-6" fill="none" stroke="#1f7f73" stroke-width="3" stroke-linecap="round"/>
-${bust('#2fa596', '#e8673c', '#e8673c')}
-<path d="M66 110C58 140 64 164 72 176M134 110C142 140 136 164 128 176" fill="none" stroke="#2b2220" stroke-width="10" stroke-linecap="round"/>
-${head(100, 110, 40)}
-<path d="M60 104C58 76 76 62 100 62C124 62 142 76 140 104C128 92 72 92 60 104Z" fill="#2b2220" ${SK}/>
-<path d="M62 92Q100 76 138 92" fill="none" stroke="#e8673c" stroke-width="7" stroke-linecap="round"/><circle cx="100" cy="82" r="5" fill="#e0a93c" ${SK3}/>
-${eyes(100, 114, 16, 'wink', .95)}${blush(100, 128, 26)}${mouth(100, 130, 'grin', .8)}${spark(100, 30, 10)}`, {
-  who: 'Хотулун гүнж', story: 'Хайду хааны охин. Өөрийг нь барилдаж ялсан хүнтэй л гэрлэнэ гэж болзоод, олон эрийг ялсан тухай Марко Поло тэмдэглэн үлдээжээ.'
-});
 
 
 // ---- Бяцхан Монгол: зурагт стикер (stickers/bm/*.webp) ----
@@ -390,7 +378,15 @@ export const PACKS = [
   { id: 'bomboogor', name: 'Бөмбөгөр', desc: 'Хуучин сахиус бяцхан гэр', hidden: true },
 ];
 // «Хаад хатад»-ыг Бяцхан Монгол загвараар шинэчилсэн дүр (js/khaad.js)
-KHAAD_IDS.forEach((id) => { if (S[id]) S[id].svg = (o) => khaadSvg(id, o); });
+// Canva AI-аар Бяцхан Монгол загвараар зурсан зураг стикер (stickers/khaad/*.webp)
+const KHAAD_IMG = ['chinggis', 'borte', 'oelun', 'khubilai', 'mandukhai'];
+KHAAD_IDS.forEach((id) => {
+  if (!S[id]) return;
+  if (KHAAD_IMG.includes(id)) S[id].img = `/stickers/khaad/${id}.webp`;
+  else S[id].svg = (o) => khaadSvg(id, o);
+});
+// Хутулан хасагдсан: хуучин мессеж/профайлд үлдсэн 'khutulun'-ийг Мандухайгаар харуулна (сонгох жагсаалтад гарахгүй)
+S.khutulun = { ...S.mandukhai, id: 'khutulun', hidden: true };
 export const STICKERS = S;
 export function stickerSvg(id, label = true, bare = false) {
   const s = S[id]; if (!s) return '';

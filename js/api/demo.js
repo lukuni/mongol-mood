@@ -14,7 +14,7 @@ const pub = (p) => p && { id: p.id, username: p.username, display_name: p.displa
 const BOTS = [
   { id: 'bot-borte', username: 'borte', display_name: 'Бөртэ (демо)', avatar: 'borte', bio: 'Ухаалаг зөвлөгөө өгнө' },
   { id: 'bot-temuujin', username: 'temuujin', display_name: 'Тэмүүжин (демо)', avatar: 'chinggis', bio: 'Нэгдье!' },
-  { id: 'bot-saraa', username: 'saraa', display_name: 'Сараа (демо)', avatar: 'khutulun', bio: 'Барилдах уу?' },
+  { id: 'bot-saraa', username: 'saraa', display_name: 'Сараа (демо)', avatar: 'mandukhai', bio: 'Барилдах уу?' },
 ];
 function seed() {
   const t = Date.now(), ago = (m) => new Date(t - m * 60000).toISOString(), ahead = (h) => new Date(t + h * 3600000).toISOString();
@@ -25,7 +25,7 @@ function seed() {
     posts: [
       { id: 3, author_id: 'bot-temuujin', body: 'Өнөөдөр шинэ төсөл эхлүүллээ!', phrase_id: 'newb-007', sticker_id: null, bg: 'teal', created_at: ago(95) },
       { id: 4, author_id: 'bot-borte', body: 'Өглөө бүр ингэж ерөөе 🙏', phrase_id: 'family-004', sticker_id: null, bg: null, created_at: ago(40) },
-      { id: 5, author_id: 'bot-saraa', body: 'Наадамд хэн явах вэ?', phrase_id: null, sticker_id: 'khutulun', bg: 'orange', created_at: ago(15) },
+      { id: 5, author_id: 'bot-saraa', body: 'Наадамд хэн явах вэ?', phrase_id: null, sticker_id: 'mandukhai', bg: 'orange', created_at: ago(15) },
     ],
     likes: [{ post_id: 3, user_id: 'bot-borte' }, { post_id: 3, user_id: 'bot-saraa' }],
     stories: [

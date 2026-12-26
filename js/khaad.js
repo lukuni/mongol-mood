@@ -137,15 +137,6 @@ ${ears(c)}${headShape(c)}
 <path d="M92 52V36" ${OL}/><path d="M92 36C78 22 82 4 92 10C102 4 106 22 92 36Z" fill="${RED}" ${OL2}/>
 ${eyeShine(EX1, EY + 1, .95, -1)}${eyeShine(EX2, EY + 1, .95, 1)}<path d="M62 113l15 5M122 113l-15 5" stroke="${INK}" stroke-width="4.6" stroke-linecap="round"/>${cheeksF()}${MOUTH.grin}`,
 
-  khutulun: (c, bare) => `
-${sleeve(c, '#2a9d8f', 58, 176, 30, 118, '#ef7a3c')}${fist(c, 28, 102, 14)}
-${sleeve(c, '#2a9d8f', 126, 176, 154, 118, '#ef7a3c')}${fist(c, 156, 102, 14)}
-${bare ? '' : spark(92, 40, 10) + spark(172, 72, 6, '#ffe28a') + spark(12, 72, 6, '#ffe28a')}
-${deel(c, '#2a9d8f', '#ef7a3c')}
-${braids('#2b1d18', '#ef7a3c')}
-${ears(c)}${headShape(c)}${hairCap()}
-<path d="M40 104Q92 82 144 104" fill="none" stroke="#3a2620" stroke-width="12" stroke-linecap="round"/><path d="M40 104Q92 82 144 104" fill="none" stroke="#ef7a3c" stroke-width="7" stroke-linecap="round"/><circle cx="92" cy="92" r="6" fill="${GOLD}" ${OL2}/>
-${eyeHappy(EX1)}${eyeShine(EX2, EY, 1, 1)}${cheeksF()}${MOUTH.grin}`,
 };
 // стикер дээрх бичиг ба байрлал
 const TXT = {
@@ -154,7 +145,6 @@ const TXT = {
   oelun: [['Санаа', 'бүү зов!'], 172, 86, -8, 25, 70],
   khubilai: [['Санаа', 'гарлаа!'], 176, 40, -10, 26, 70],
   mandukhai: [['Би', 'чадна!'], 180, 30, -10, 28, 66],
-  khutulun: [['Барилдах уу?'], 96, 22, -5, 26, 140],
 };
 export const KHAAD_IDS = Object.keys(CH);
 export function khaadSvg(id, { label = '', bare = false } = {}) {

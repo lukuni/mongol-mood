@@ -929,3 +929,6 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
 .bg-sw{position:relative;background-size:cover;background-position:center}
 .bg-sw i{position:absolute;right:6px;bottom:6px;width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px #0005}
 @media (max-width:420px){.bg-grid{grid-template-columns:repeat(2,1fr)}}
+/* гэрийн дэлгүүр: дараалал алдсан бараа */
+.gs.bad{border-color:#d6372f;background:color-mix(in srgb,#d6372f 12%,var(--card2));animation:shake .35s}
+.ger-loss{display:inline-block;margin-left:4px;color:#d6372f;white-space:nowrap}

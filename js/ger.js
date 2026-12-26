@@ -38,6 +38,7 @@ const ITEM_NOTE = { 'Авдар': 'Эд хогшил, хувцсаа хадга�
 const SHOP = [...G.map((g, i) => ({ id: 'p' + i, kind: 'part', i, name: g[0], note: g[1], price: PRICE_PART[i] })),
   ...HW_RAW.map((h, i) => ({ id: 'f' + i, kind: 'item', i, name: h[0], note: ITEM_NOTE[h[0]] || '', price: PRICE_ITEM[i] }))];
 const COIN = { right: 4, place: [30, 20, 10, 4] };
+const WRONG_LOSS = 1;          // дарааллыг алдвал тухайн барааны үнийн энэ хэсэг үрэгдэнэ (1 = бүтэн үнэ)
 const RACE_N = 10;            // барианд хүрэх зөв хариулт
 const RACE_SEC = 90;          // уралдааны дээд хугацаа
 const RUNS_PER_DAY = 6;       // суралцах оноо өгөх уралдаан (зоос үргэлж)
@@ -46,8 +47,12 @@ const TW = (cp, x, y, s, flip) => `<image href="/emoji/tw/${cp}.svg" x="${flip ?
 
 function S8() {
   const g = game();
-  g.ger = { best: 0, stars: 0, done: 0, task: false, used: false, learned: [], runs: { d: '', n: 0 }, ...(g.ger || {}) };
+  // объектыг дахин үүсгэхгүй (өмнө нь авсан S-д бичсэн өөрчлөлт алдагдахгүй)
+  if (!g.ger) g.ger = {};
+  const d0 = { best: 0, stars: 0, done: 0, task: false, used: false, learned: [], runs: { d: '', n: 0 } };
+  for (const k in d0) if (g.ger[k] === undefined) g.ger[k] = d0[k];
   g.ger.coin = g.ger.coin || { e: 0, s: 0 }; g.ger.built = g.ger.built || []; g.ger.races = g.ger.races || 0; g.ger.wins = g.ger.wins || 0;
+  g.ger.miss = g.ger.miss || 0; g.ger.lost = g.ger.lost || 0; g.ger.seed = g.ger.seed || (1 + Math.floor(Math.random() * 1e6));
   return g.ger;
 }
 export const gerState = S8;
@@ -55,6 +60,12 @@ const coins = () => { const c = S8().coin; return Math.max(0, c.e - c.s); };
 export const gerExprs = () => (D.g?.items || []).filter((x) => x.cat === 'chat');
 const partsDone = () => SHOP.filter((x) => x.kind === 'part' && S8().built.includes(x.id)).length;
 const allDone = () => S8().built.length >= SHOP.length;
+// дараагийн зөв бараа: эхлээд гэрийн хэсгүүд барих дарааллаар, дараа нь эд хогшил (дурын дарааллаар)
+const nextNeed = () => { const b = S8().built; return SHOP.find((x) => x.kind === 'part' && !b.includes(x.id)) || null; };
+const isRight = (x) => { const np = nextNeed(); return np ? x === np : x.kind === 'item'; };
+// дэлгүүрийн бараа холилдсон (тоглогч бүрт өөр, байнга үсэрдэггүй) — дарааллыг өөрөө санана
+const hash = (str) => { let h = 2166136261; for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
+const shopOrder = () => { const sd = S8().seed; return [...SHOP].sort((a, b) => hash(a.id + sd) - hash(b.id + sd)); };
 
 let V = null; // идэвхтэй харагдац
 const $v = (sel) => V.el.querySelector(sel);
@@ -93,25 +104,34 @@ function home(msg) {
 <div class="gm-sec ger">
 <div class="ger-stage">${inside ? interior(S.built) : outside(S.built, allDone() ? '<circle class="smoke" cx="160" cy="55" r="9" fill="#eee"/>' : '')}
 ${pd === G.length ? `<div class="ger-tog" role="group" aria-label="Харах"><button type="button" class="${inside ? '' : 'on'}" data-gv="out">Гадна</button><button type="button" class="${inside ? 'on' : ''}" data-gv="in">Дотор</button></div>` : ''}</div>
-<div class="ger-say"><img src="${grandma}" alt="" width="52" height="52"><p role="status">${msg || (allDone() ? '«Гэр маань бүрэн бүтэн боллоо! Одоо сурсан хэллэгээ найздаа бичээрэй.»' : n === 0 ? '«Миний хүү, шинэ бууцандаа гэр барья. Эхлээд морио уралдуулж зоос цуглуул!»' : nextPart ? `«Дараа нь <b>${esc(nextPart.name)}</b> хэрэгтэй. ${esc(nextPart.note)}»` : '«Гэр бослоо! Одоо дотор нь тохижуулъя.»')}</p></div>
+<div class="ger-say"><img src="${grandma}" alt="" width="52" height="52"><p role="status">${msg || (allDone() ? '«Гэр маань бүрэн бүтэн боллоо! Одоо сурсан хэллэгээ найздаа бичээрэй.»' : n === 0 ? '«Миний хүү, шинэ бууцандаа гэр барья. Морио уралдуулж зоос цуглуулаад, гэрийн хэсгүүдийг <b>барих дарааллаар нь</b> өөрөө сонгоорой. Буруу сонговол зоос үрэгдэнэ шүү!»' : nextPart ? `«Гэрээ барих дарааллаар нь <b>өөрөө</b> сонгоорой. Буруу сонговол зоос чинь үрэгдэнэ шүү!»` : '«Гэр бослоо! Одоо дотор нь тохижуулъя.»')}</p></div>
 <button type="button" class="ger-race-btn" data-g8="race"><span>🏇</span><b>Үгийн уралдаан</b><small>Зөв хариулт бүр морийг тань урагшлуулна · зөв бүр +${COIN.right} 🪙 · 1-р байр +${COIN.place[0]} 🪙</small></button>
 ${S.task && !S.used ? '<p class="gm-note">🎯 <b>Даалгавар:</b> уралдаанд сурсан хэллэгээсээ нэгийг найздаа чатаар бичээрэй — +50 хэрэглээний оноо. <a href="#chat">Чат руу ›</a></p>' : ''}
 ${S.used && allDone() ? '<p class="gm-note">✅ 1-р үе бүрэн давлаа! Удахгүй 2-р үе нэмэгдэнэ.</p>' : ''}
 <h3 class="gm-h">🛒 Гэрийн дэлгүүр</h3>
-<div class="ger-shop">${SHOP.map((x) => {
+<div class="ger-shop">${shopOrder().map((x) => {
     const own = S.built.includes(x.id);
-    const locked = !own && (x.kind === 'part' ? x !== nextPart : pd < G.length);
-    const can = !own && !locked && c >= x.price;
-    return `<div class="gs ${own ? 'own' : locked ? 'lock' : ''}"><b>${x.kind === 'part' ? '🪵' : '🏺'} ${esc(x.name)}</b><small>${own ? 'Байгаа ✓' : locked ? (x.kind === 'part' ? 'Дарааллаараа нээгдэнэ' : 'Гэр бослоо нээгдэнэ') : esc(x.note)}</small>${own ? '' : `<button type="button" class="${can ? 'btn' : 'pill'}" data-buy="${x.id}" ${can ? '' : 'disabled'}>🪙 ${x.price}</button>`}</div>`;
+    const can = !own && c >= x.price;
+    return `<div class="gs ${own ? 'own' : ''}${V.bad === x.id ? ' bad' : ''}"><b>${x.kind === 'part' ? '🪵' : '🏺'} ${esc(x.name)}</b><small>${own ? 'Байгаа ✓' : esc(x.note)}</small>${own ? '' : `<button type="button" class="${can ? 'btn' : 'pill'}" data-buy="${x.id}" ${can ? '' : 'disabled'}>🪙 ${x.price}</button>`}</div>`;
   }).join('')}</div>
-<p class="mute">Гэрийн хэсгүүдийг барих дарааллаар нь авна: шал → хаалга → хана → тооно, багана → унь → цаваг → эсгий → бүрээс → бүслүүр, өрх. Гэр боссоны дараа эд хогшлоо авна.</p>
+<p class="mute">⚠️ Гэрийн 9 хэсгийг <b>барих дарааллаар</b> нь өөрөө сонгож авна. Дараалал алдвал тэр барааны зоос үрэгдэж, бараа нь ирэхгүй. Гэр боссоны дараа эд хогшлоо дурын дарааллаар авна.</p>
+${S.miss ? `<p class="mute">❌ Буруу сонголт: ${S.miss} · үрэгдсэн зоос: 🪙 ${S.lost}</p>` : ''}
 ${S.races ? `<p class="mute">🏇 ${S.races} уралдаан · 🥇 ${S.wins} түрүү${S.best ? ` · хамгийн хурдан ${S.best} сек` : ''}</p>` : ''}
 </div>`;
-  V.fresh = null;
+  V.fresh = null; V.bad = null;
 }
 function buy(id) {
   const S = S8(); const x = SHOP.find((y) => y.id === id); if (!x || S.built.includes(id)) return;
   if (coins() < x.price) { toast('Зоос хүрэлцэхгүй байна — уралдаанд дахиад ороорой 🏇'); return; }
+  if (!isRight(x)) { // дараалал алдлаа: зоос үрэгдэнэ, бараа ирэхгүй
+    const loss = Math.round(x.price * WRONG_LOSS), np = nextNeed();
+    S.coin.s += loss; S.miss++; S.lost += loss; saveGame(); beep(130);
+    V.bad = id;
+    const why = x.kind === 'item' ? `Гэр босоогүй байхад ${esc(x.name)} тавих газар алга.` : `${esc(x.name)} одоохондоо хэрэггүй.`;
+    home(`«Өө, миний хүү! ${why} Эхлээд <b>${esc(np.name)}</b> хэрэгтэй — ${esc(np.note)}» <b class="ger-loss">🪙 −${loss} үрэгдлээ</b>`);
+    $v('.ger-stage')?.classList.add('shake'); setTimeout(() => $v('.ger-stage')?.classList.remove('shake'), 450);
+    return;
+  }
   S.coin.s += x.price; S.built.push(id); saveGame(); beep(600);
   V.fresh = id; V.view = x.kind === 'item' ? 'in' : 'out';
   const done = allDone();

@@ -31,6 +31,9 @@ function merge(a, b) {
   r.g.today = ga.day >= gb.day ? ga.today || [] : gb.today || [];
   r.g.vocab = [...new Set([...ga.vocab, ...gb.vocab])].slice(0, 1200);
   r.g.won = [...new Set([...ga.won, ...gb.won])].slice(0, 400);
+  // Монгол гэр (1-р үе): илүү ахисан хувилбарыг авна (бариа ихтэй, тэнцвэл олсон зоос ихтэй)
+  { const x = ga.ger, y = gb.ger, nb = (o) => o?.built?.length || 0, ce = (o) => o?.coin?.e || 0;
+    if (x || y) r.g.ger = !x ? y : !y ? x : (nb(y) > nb(x) || (nb(y) === nb(x) && ce(y) > ce(x)) ? y : x); }
   if (ga.day === gb.day) { r.g.day = ga.day; r.g.dayChat = Math.max(ga.dayChat, gb.dayChat); } else { const x = ga.day > gb.day ? ga : gb; r.g.day = x.day; r.g.dayChat = x.dayChat; }
   return r;
 }

@@ -16,7 +16,7 @@ export const MODES = [
   { id: 'light', name: 'Өдөр', hint: 'Үргэлж цайвар' },
   { id: 'dark', name: 'Шөнө', hint: 'Үргэлж бараан' },
 ];
-const DEF = { theme: 'tenger', mode: 'sun', fs: 1, ai: false, lang: 'mn', likes: [], rel: {}, chatbg: {} };
+const DEF = { theme: 'tenger', mode: 'sun', fs: 1, ai: false, lang: 'mn', likes: [], rel: {}, chatbg: {}, nick: {} };
 const KEY = 'mm-settings';
 let cur = { ...DEF }, saver = null, saveT = null, tick = null;
 
@@ -49,6 +49,7 @@ const clean = (s) => ({
   likes: Array.isArray(s?.likes) ? s.likes.filter((x) => typeof x === 'string').map((x) => x.slice(0, 24)).slice(0, 20) : [],
   rel: obj(s?.rel, 300, 16),
   chatbg: obj(s?.chatbg, 200, 10),
+  nick: obj(s?.nick, 300, 30), // найзын хоч (зөвхөн өөрт харагдана)
 });
 // {түлхүүр: богино текст} — хэт томрохоос сэргийлнэ
 function obj(o, max, len) {
@@ -112,7 +113,7 @@ export function mountUI(box) {
   box.addEventListener('click', (e) => {
     const t = e.target.closest('[data-theme]'), m = e.target.closest('[data-mode]');
     if (t) set({ theme: t.dataset.theme }); if (m) set({ mode: m.dataset.mode });
-    if (e.target.closest('[data-reset]')) { const g = get(); set({ ...DEF, ai: g.ai, lang: g.lang, likes: g.likes, rel: g.rel, chatbg: g.chatbg }); }
+    if (e.target.closest('[data-reset]')) { const g = get(); set({ ...DEF, ai: g.ai, lang: g.lang, likes: g.likes, rel: g.rel, chatbg: g.chatbg, nick: g.nick }); }
   });
   box.querySelector('input[type=range]').addEventListener('input', (e) => set({ fs: e.target.value / 100 }));
   box.querySelector('[data-ai]').addEventListener('change', (e) => set({ ai: e.target.checked }));

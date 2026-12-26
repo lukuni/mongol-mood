@@ -13,6 +13,7 @@ import { wordPanel, wordPanelAsync, drawSaved, setWordSender, refreshWod } from 
 import { cardHtml, cardEditor, downloadGif } from './card.js';
 import { trendPanel, proverbPanel, bgPanel, chatThemeOf, applyChatTheme, chatBgName, nicePanel } from './chatx.js';
 import { pickFile, shrink, safeImg } from './media.js';
+import { loadTalk, talkFor, talkReplyFor, talkCats, talkCat, talkItems, talkChip, talkCatChip } from './talk.js';
 import * as settings from './settings.js';
 
 const S = {
@@ -22,7 +23,10 @@ const S = {
   draft: { phrase: null, sticker: null, bg: null, image: null }, stories: [], refreshT: null, sending: false,
 };
 const remember = (ps) => (ps || []).forEach((p) => { if (p) S.prof[p.id] = p; });
-const nameOf = (id) => (id === S.me?.id ? 'Би' : S.prof[id]?.display_name || S.prof[id]?.username || 'Хэрэглэгч');
+// найзад өгсөн хоч (зөвхөн өөрт харагдана, Тохиргоотой хамт хадгалагдана)
+const nickOf = (id) => (settings.get().nick || {})[id] || '';
+const dname = (p) => (p ? nickOf(p.id) || p.display_name || p.username || 'Хэрэглэгч' : 'Хэрэглэгч');
+const nameOf = (id) => (id === S.me?.id ? 'Би' : nickOf(id) || S.prof[id]?.display_name || S.prof[id]?.username || 'Хэрэглэгч');
 const fail = (e) => toast(S.errText(e));
 const REL = ['Найз', 'Гэр бүл', 'Ахмад', 'Дүү', 'Хамт олон', 'Хайртай хүн'];
 const relOf = (id) => (settings.get().rel || {})[id] || '';
@@ -72,33 +76,57 @@ function initAuth() {
 const ASSIST_TYPES = new Set(['syn', 'hon', 'loan']);
 const ASSIST_STICKERS = false;
 const ALT_LAB = { syn: 'Ойролцоо үг', hon: 'Хүндэтгэлийн үг', loan: 'Монголоор', rare: 'Ховор үг', idiom: 'Хэлц үг', zuir: 'Зүйр үг' };
+// хоосон үед: найзын мессежид хариулах хэлбэр, эсвэл ангиллууд → сонгосон ангиллын хэлбэрүүд
+function talkEmpty(replyCtx, polite) {
+  const box = $('#tAssist'); const open = box._tcat && talkCat(box._tcat);
+  if (open) return `<div class="talk" role="list"><span class="a-lab"><button type="button" class="tcat back" data-tcat="" aria-label="Буцах">‹ Буцах</button> ${open.ic} ${esc(open.name)}:</span>${talkItems(open, { polite, n: 8 }).map((x) => talkChip(open, x)).join('')}</div>`;
+  const cats = `<div class="talk cats" role="list"><span class="a-lab">💬 Юу хэлэх вэ?</span>${talkCats().map(talkCatChip).join('')}</div>`;
+  if (box._tcat === '__all') return cats;
+  const m = replyCtx?.(); const text = m ? (m.kind === 'sticker' ? STICKERS[m.sticker_id]?.label : (st.byId[m.phrase_id]?.mn || m.body)) : '';
+  const rc = text ? talkReplyFor(text) : null;
+  if (rc) return `<div class="talk" role="list"><span class="a-lab">💬 Хариулах:</span>${talkItems(rc, { polite, n: 4 }).map((x) => talkChip(rc, x)).join('')}<button type="button" class="tcat" data-tcat="__all">Бусад ›</button></div>`;
+  return cats;
+}
 function assist(input, box, { onPhrase, replyCtx }) {
   const draw = () => {
     const v = input.value;
+    const inChat = box.id === 'tAssist';
+    const polite = inChat && ['Ахмад', 'Гэр бүл'].includes(relOf(curPartner()?.id));
     if (!v.trim()) {
       const r = ASSIST_STICKERS ? replyCtx?.() : null; const sk = r ? replyStickers(r) : [];
-      box.innerHTML = sk.length ? `<span class="a-lab">Стикерээр хариулах:</span>` + sk.map((x) => `<button type="button" class="s" data-s="${x.id}" aria-label="Стикер: ${esc(x.label)}">${stickerSvg(x.id, false)}</button>`).join('') : '';
-      box.dataset.mode = sk.length ? 'reply' : ''; box._lw = ''; return;
+      let h = sk.length ? `<span class="a-lab">Стикерээр хариулах:</span>` + sk.map((x) => `<button type="button" class="s" data-s="${x.id}" aria-label="Стикер: ${esc(x.label)}">${stickerSvg(x.id, false)}</button>`).join('') : '';
+      if (inChat && talkCats().length) h += talkEmpty(replyCtx, polite);
+      box.innerHTML = h; box.dataset.mode = h ? 'reply' : ''; box._lw = ''; return;
     }
+    box._tcat = null;
     let alt = wordAltsFor(v); const sk = ASSIST_STICKERS ? stickersForText(v).slice(0, 4) : [];
     if (alt) { alt = { ...alt, items: alt.items.filter((a) => ASSIST_TYPES.has(a.type)) }; if (!alt.items.length) alt = null; }
     if (alt && box.id === 'tAssist' && ['Ахмад', 'Гэр бүл'].includes(relOf(curPartner()?.id))) alt.items.sort((a, b) => (b.type === 'hon') - (a.type === 'hon'));
     let h = '';
     if (alt) {
-      const t0 = alt.items[0].type, chipT = ['syn', 'hon', 'loan'];
+      const t0 = alt.items[0].type, chipT = ['syn', 'hon', 'loan'], one = inChat && talkFor(v) ? ' one' : '';
       h += alt.items.every((a) => chipT.includes(a.type))
         // ойролцоо үг: жижиг товчнууд (7–8 үг нэг дор харагдана)
-        ? `<div class="alts chips" role="list" aria-label="«${esc(alt.word)}» гэдгийн оронд"><span class="a-lab">«${esc(alt.word)}» → ${ALT_LAB[t0] || 'Санал'}:</span>` + alt.items.slice(0, 8).map((a, i) => `<button type="button" class="wchip ${a.type}" data-alt="${i}" role="listitem"${a.g ? ` title="${esc(a.g)}"` : ''}>${esc(a.t)}${a.g && a.type === 'hon' ? `<small>${esc(a.g.split(' — ')[0])}</small>` : ''}</button>`).join('') + '</div>'
+        ? `<div class="alts chips${one}" role="list" aria-label="«${esc(alt.word)}» гэдгийн оронд"><span class="a-lab">«${esc(alt.word)}» → ${ALT_LAB[t0] || 'Санал'}:</span>` + alt.items.slice(0, 8).map((a, i) => `<button type="button" class="wchip ${a.type}" data-alt="${i}" role="listitem"${a.g ? ` title="${esc(a.g)}"` : ''}>${esc(a.t)}${a.g && a.type === 'hon' ? `<small>${esc(a.g.split(' — ')[0])}</small>` : ''}</button>`).join('') + '</div>'
         : `<div class="alts" role="list" aria-label="«${esc(alt.word)}» гэдгийн оронд">` + alt.items.map((a, i) => `<button type="button" class="wcard alt ${a.type}" data-alt="${i}" role="listitem"><small>${ALT_LAB[a.type] || 'Санал'}${a.type === 'rare' || a.type === 'idiom' || a.type === 'zuir' ? ' · «' + esc(alt.word) + '»' : ''}</small><b>${esc(a.t)}</b>${a.g ? `<span>${esc(a.g)}</span>` : ''}</button>`).join('') + '</div>';
       const w = alt.word.toLowerCase(); clearTimeout(box._st);
       if (box._lw !== w) box._st = setTimeout(() => { if (box._alt && box._alt.word.toLowerCase() === w && box._lw !== w) { box._lw = w; track.shown(); } }, 900);
     }
+    // харилцааны түгээмэл хэлбэр (мэндчилгээ, баяр хүргэх, уучлал, хүсэлт…)
+    const tc = inChat ? talkFor(v) : null;
+    if (tc && !(box._picked && norm(box._picked) === norm(v))) h += `<div class="talk" role="list"><span class="a-lab">${tc.ic} ${esc(tc.name)} — ингэж хэлж болно:</span>${talkItems(tc, { polite, n: alt ? 4 : 6 }).map((x) => talkChip(tc, x)).join('')}</div>`;
     if (sk.length) h += `<div class="sks">` + sk.map((x) => `<button type="button" class="s" data-s="${x.id}" title="${esc(x.label)}" aria-label="Стикер: ${esc(x.label)}">${stickerSvg(x.id, false)}</button>`).join('') + '</div>';
     box.innerHTML = h; box.dataset.mode = h ? 'type' : ''; box._alt = alt;
   };
   input.addEventListener('input', draw);
   box.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.tp) { // бэлэн хэлбэрийг оруулна (илгээхийн өмнө засаж болно)
+      const [cid, i] = b.dataset.tp.split(':'); const x = talkCat(cid)?.items[+i]; if (!x) return;
+      input.value = x.t; box._picked = x.t; box._tcat = null; track.picked(); S.api.bump('word', 'talk:' + cid);
+      input.focus(); input.setSelectionRange?.(x.t.length, x.t.length); draw(); return;
+    }
+    if (b.dataset.tcat !== undefined) { box._tcat = b.dataset.tcat || null; draw(); return; }
     if (b.dataset.alt !== undefined) {
       const al = box._alt, a = al.items[+b.dataset.alt];
       let pos;
@@ -155,7 +183,7 @@ async function runAI(input, box, ctx = []) {
 }
 const threadCtx = () => S.msgs.slice(-6).filter((m) => m.sender_id && !S.blockedIds.has(m.sender_id)).map((m) => ({ me: m.sender_id === S.me.id, t: m.kind === 'sticker' ? `[стикер: ${STICKERS[m.sticker_id]?.label || ''}]` : (st.byId[m.phrase_id]?.mn || m.body) }));
 /* =================== ЧАТ =================== */
-const convTitle = (c) => c.is_group ? c.title : (c.members.find((m) => m.id !== S.me.id)?.display_name || 'Чат');
+const convTitle = (c) => c.is_group ? c.title : (dname(c.members.find((m) => m.id !== S.me.id)) || 'Чат');
 const convAv = (c) => c.is_group ? `<span class="grp">${c.members.slice(0, 3).map((m) => avatar(m.avatar)).join('')}</span>` : avatar(c.members.find((m) => m.id !== S.me.id)?.avatar);
 function preview(c) {
   if (!c.last_kind) return 'Шинэ чат';
@@ -252,26 +280,69 @@ function themeModal(c) {
     } catch { toast('Загвар зөвхөн таны дэлгэц дээр солигдлоо'); }
   }, { shared: !!S.api.setConvTheme });
 }
+// найзад хоч өгөх (зөвхөн өөрт харагдана)
+function nickModal(p) {
+  if (!p) return;
+  const cur = nickOf(p.id);
+  const m = openModal(`<div class="m-h"><b>✏️ Хоч өгөх</b><button class="x" data-close aria-label="Хаах">✕</button></div>
+<form><div class="urow"><span class="av-sm">${avatar(p.avatar)}</span><span class="ui"><b>${esc(p.display_name || p.username)}</b><small>@${esc(p.username)}</small></span></div>
+<label class="fld"><span>Хоч</span><input name="n" maxlength="30" value="${esc(cur)}" placeholder="Жишээ: Хонгор, Ахаа, Бяцхан дүү"></label>
+<p class="mute">Хоч зөвхөн танд харагдана — чат, найзын жагсаалт, пост дээр жинхэнэ нэрийн оронд гарна.</p>
+<div class="row end">${cur ? '<button type="button" class="pill" data-clear>Арилгах</button>' : ''}<button class="pill hot">Хадгалах</button></div></form>`, { cls: 'small' });
+  const save = (v) => {
+    const map = { ...(settings.get().nick || {}) }; v = String(v || '').trim().slice(0, 30);
+    if (v) map[p.id] = v; else delete map[p.id];
+    settings.set({ nick: map }); closeModal(); toast(v ? `Хоч: ${v}` : 'Хоч арилгалаа'); refreshNames();
+  };
+  m.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); save(e.target.n.value); });
+  m.querySelector('[data-clear]')?.addEventListener('click', () => save(''));
+  if (!mobile()) m.querySelector('input').focus();
+}
+// хоч солигдсоны дараа нэр гардаг газруудыг дахин зурна
+function refreshNames() {
+  drawConvs();
+  const c = S.cur && S.convs.find((x) => x.id === S.cur);
+  if (c) { $('#tName').textContent = convTitle(c); drawMsgs(); }
+  if (S.fd) loadFriends();
+}
+// бүлгийн нэр солих (бүлгийн гишүүн бүр)
+function renameModal(c) {
+  const m = openModal(`<div class="m-h"><b>✏️ Бүлгийн нэр солих</b><button class="x" data-close aria-label="Хаах">✕</button></div>
+<form><label class="fld"><span>Шинэ нэр</span><input name="t" maxlength="50" required value="${esc(c.title || '')}"></label><p class="ferr" role="alert"></p><div class="row end"><button class="pill hot">Хадгалах</button></div></form>`, { cls: 'small' });
+  m.querySelector('form').addEventListener('submit', async (e) => {
+    e.preventDefault(); const t = e.target.t.value.trim(); if (!t) return;
+    if (t === c.title) return closeModal();
+    try {
+      await S.api.renameGroup(c.id, t); c.title = t; closeModal();
+      $('#tName').textContent = t; drawConvs();
+      sendIn(c.id, { kind: 'text', body: `✏️ Бүлгийн нэрийг «${t}» болголоо`, notice: true });
+    } catch (x) { m.querySelector('.ferr').textContent = S.errText(x); }
+  });
+  if (!mobile()) { const i = m.querySelector('input'); i.focus(); i.select(); }
+}
 function threadMenu() {
   const c = S.convs.find((x) => x.id === S.cur); if (!c) return;
   const other = !c.is_group && c.members.find((m) => m.id !== S.me.id);
   const m = openModal(`<div class="m-h"><b>${esc(convTitle(c))}</b><button class="x" data-close aria-label="Хаах">✕</button></div>
-<div class="ulist">${c.members.map((p) => userRow(p, p.id === S.me.id ? '<small>Та</small>' : '')).join('')}</div>
-<div class="m-acts"><button class="pill" data-a="theme">🎨 Чатын загвар</button>${c.is_group ? '<button class="pill" data-a="add">+ Гишүүн нэмэх</button><button class="pill danger" data-a="leave">Бүлгээс гарах</button>'
-    : '<button class="pill" data-a="report">Гомдол мэдэгдэх</button><button class="pill" data-a="unfriend">Найзаас хасах</button><button class="pill danger" data-a="block">Хаах</button>'}</div>`);
+<div class="ulist">${c.members.map((p) => userRow(p, p.id === S.me.id ? '<small>Та</small>' : `<button class="pill sm" data-nick="${p.id}" aria-label="${esc(dname(p))} — хоч өгөх">✏️ Хоч</button>`)).join('')}</div>
+<div class="m-acts"><button class="pill" data-a="theme">🎨 Чатын загвар</button>${c.is_group ? '<button class="pill" data-a="rename">✏️ Нэр солих</button><button class="pill" data-a="add">+ Гишүүн нэмэх</button><button class="pill danger" data-a="leave">Бүлгээс гарах</button>'
+    : '<button class="pill" data-a="nick">✏️ Хоч өгөх</button><button class="pill" data-a="report">Гомдол мэдэгдэх</button><button class="pill" data-a="unfriend">Найзаас хасах</button><button class="pill danger" data-a="block">Хаах</button>'}</div>`);
   m.addEventListener('click', async (e) => {
+    const nk = e.target.closest('[data-nick]'); if (nk) { const p = c.members.find((x) => x.id === nk.dataset.nick); closeModal(); return nickModal(p); }
     const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
     if (a === 'theme') { closeModal(); themeModal(c); }
+    if (a === 'rename') { closeModal(); renameModal(c); }
+    if (a === 'nick') { closeModal(); nickModal(other); }
     if (a === 'add') { closeModal(); addMembersModal(c); }
     if (a === 'leave' && await confirmBox(`«${c.title}» бүлгээс гарах уу?`, 'Гарах', true)) { closeModal(); try { await S.api.leave(c.id); S.go('chat'); loadConvs(); } catch (x) { fail(x); } }
     if (a === 'report') { closeModal(); reportModal({ target_user: other.id, target_kind: 'user', target_id: other.id }); }
-    if (a === 'unfriend' && await confirmBox(`${other.display_name}-г найзаасаа хасах уу?`, 'Хасах', true)) { closeModal(); try { await S.api.removeFriend(other.id); toast('Найзаас хасагдлаа'); loadFriends(); } catch (x) { fail(x); } }
-    if (a === 'block' && await confirmBox(`${other.display_name}-г хаах уу? Тэр танд бичих, таны пост харах боломжгүй болно.`, 'Хаах', true)) { closeModal(); try { await S.api.block(other.id); toast('Хаагдлаа'); await loadFriends(); S.go('chat'); } catch (x) { fail(x); } }
+    if (a === 'unfriend' && await confirmBox(`${dname(other)}-г найзаасаа хасах уу?`, 'Хасах', true)) { closeModal(); try { await S.api.removeFriend(other.id); toast('Найзаас хасагдлаа'); loadFriends(); } catch (x) { fail(x); } }
+    if (a === 'block' && await confirmBox(`${dname(other)}-г хаах уу? Тэр танд бичих, таны пост харах боломжгүй болно.`, 'Хаах', true)) { closeModal(); try { await S.api.block(other.id); toast('Хаагдлаа'); await loadFriends(); S.go('chat'); } catch (x) { fail(x); } }
   });
 }
 function friendChecks(exclude = []) {
   const list = S.fd.friends.filter((f) => !exclude.includes(f.id));
-  return list.length ? `<div class="ulist checks">${list.map((f) => `<label class="urow"><input type="checkbox" value="${f.id}"><span class="av-sm">${avatar(f.avatar)}</span><span class="ui"><b>${esc(f.display_name)}</b><small>@${esc(f.username)}</small></span></label>`).join('')}</div>` : '<p class="empty">Нэмэх найз алга. Эхлээд найз нэмээрэй.</p>';
+  return list.length ? `<div class="ulist checks">${list.map((f) => `<label class="urow"><input type="checkbox" value="${f.id}"><span class="av-sm">${avatar(f.avatar)}</span><span class="ui"><b>${esc(dname(f))}</b><small>@${esc(f.username)}</small></span></label>`).join('')}</div>` : '<p class="empty">Нэмэх найз алга. Эхлээд найз нэмээрэй.</p>';
 }
 function groupModal() {
   const m = openModal(`<div class="m-h"><b>Бүлгийн чат үүсгэх</b><button class="x" data-close aria-label="Хаах">✕</button></div>
@@ -300,6 +371,7 @@ function reportModal(target) {
 function initChat() {
   $('#tForm').addEventListener('submit', (e) => { e.preventDefault(); sendFromThread({ text: $('#tQ').value }); });
   tAssistDraw = assist($('#tQ'), $('#tAssist'), { onPhrase: (x) => sendFromThread(x.hint ? { text: x.text } : x), replyCtx: lastIncoming });
+  loadTalk().then(() => tAssistDraw?.());
   $('#tStk').addEventListener('click', () => { const w = $('#tTrayWrap'), open = w.hidden; w.hidden = !open; $('#tStk').setAttribute('aria-expanded', open); if (open) drawTTray(); });
   $('#tTrayTabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { S.pack = b.dataset.pk; drawTTray(); } });
   $('#tTray').addEventListener('click', (e) => {
@@ -365,7 +437,7 @@ function phraseCard(p) { return p ? `<div class="p-phr"><b>${esc(p.mn)}</b><smal
 function postHtml(p) {
   const mine = p.author_id === S.me.id, ph = st.byId[p.phrase_id], big = p.bg && BG[p.bg];
   return `<article class="post card" data-id="${p.id}" data-a="${p.author_id}">
-<header><span class="av-sm">${avatar(p.author?.avatar)}</span><div class="pi"><b>${esc(p.author?.display_name || '')}</b><small>@${esc(p.author?.username || '')} · ${timeAgo(p.created_at)}</small></div><button class="p-menu" aria-label="Цэс">⋯</button></header>
+<header><span class="av-sm">${avatar(p.author?.avatar)}</span><div class="pi"><b>${esc(p.author ? dname(p.author) : '')}</b><small>@${esc(p.author?.username || '')} · ${timeAgo(p.created_at)}</small></div><button class="p-menu" aria-label="Цэс">⋯</button></header>
 ${big ? `<div class="p-big" style="background:${BG[p.bg]}">${p.body ? `<p>${emojify(esc(p.body))}</p>` : ''}${ph ? `<b class="bp">${esc(ph.mn)}</b><small>${esc(ph.en)}</small>` : ''}${p.sticker_id ? stickerSvg(p.sticker_id, true) : ''}</div>`
     : `${p.body ? `<p class="p-txt">${emojify(esc(p.body))}</p>` : ''}${phraseCard(ph)}${p.sticker_id ? `<div class="p-st">${stickerSvg(p.sticker_id, true)}</div>` : ''}`}
 ${p.image && safeImg(p.image) ? `<div class="p-img"><img src="${esc(p.image)}" alt="" loading="lazy"></div>` : ''}
@@ -389,7 +461,7 @@ function storyGroups() {
 function drawStories() {
   const gs = storyGroups(), mine = gs.find(([a]) => a === S.me.id);
   $('#stories').innerHTML = `<button class="sty add" data-new="1"><span class="ring">${avatar(S.me.avatar)}<i>+</i></span><small>Миний story</small></button>` +
-    gs.filter(([a]) => a !== S.me.id || mine).map(([a, list]) => `<button class="sty" data-a="${a}"><span class="ring on">${avatar(list[0].author?.avatar)}</span><small>${esc(a === S.me.id ? 'Та' : list[0].author?.display_name || '')}</small></button>`).join('');
+    gs.filter(([a]) => a !== S.me.id || mine).map(([a, list]) => `<button class="sty" data-a="${a}"><span class="ring on">${avatar(list[0].author?.avatar)}</span><small>${esc(a === S.me.id ? 'Та' : list[0].author ? dname(list[0].author) : '')}</small></button>`).join('');
 }
 function storyBody(s) {
   const ph = st.byId[s.phrase_id];
@@ -403,7 +475,7 @@ function viewStories(authorId) {
     clearTimeout(timer);
     const [a, list] = gs[gi], s = list[si], mine = a === S.me.id;
     m.querySelector('.sv').innerHTML = `<div class="sv-bars">${list.map((_, i) => `<i class="${i < si ? 'done' : i === si ? 'run' : ''}"></i>`).join('')}</div>
-<div class="sv-h"><span class="av-sm">${avatar(s.author?.avatar)}</span><b>${esc(s.author?.display_name || '')}</b><small>${timeAgo(s.created_at)}</small>
+<div class="sv-h"><span class="av-sm">${avatar(s.author?.avatar)}</span><b>${esc(s.author ? dname(s.author) : '')}</b><small>${timeAgo(s.created_at)}</small>
 <span class="sp"></span>${mine ? '<button class="sv-del">Устгах</button>' : '<button class="sv-rep">Гомдол</button>'}<button class="x" data-close aria-label="Хаах">✕</button></div>
 ${storyBody(s)}<button class="sv-prev" aria-label="Өмнөх"></button><button class="sv-next" aria-label="Дараах"></button>`;
     timer = setTimeout(next, 5000);
@@ -478,7 +550,7 @@ function initFeed() {
         const a = ev.target.closest('[data-a]')?.dataset.a; if (!a) return;
         if (a === 'del') { closeModal(); if (await confirmBox('Энэ постыг устгах уу?', 'Устгах', true)) { await S.api.deletePost(p.id).catch(fail); loadFeed(); } }
         if (a === 'rep') { closeModal(); reportModal({ target_user: p.author_id, target_kind: 'post', target_id: p.id }); }
-        if (a === 'block') { closeModal(); if (await confirmBox(`${p.author?.display_name}-г хаах уу?`, 'Хаах', true)) { await S.api.block(p.author_id).catch(fail); await loadFriends(); loadFeed(); toast('Хаагдлаа'); } }
+        if (a === 'block') { closeModal(); if (await confirmBox(`${dname(p.author)}-г хаах уу?`, 'Хаах', true)) { await S.api.block(p.author_id).catch(fail); await loadFriends(); loadFeed(); toast('Хаагдлаа'); } }
       });
     }
   });
@@ -486,7 +558,7 @@ function initFeed() {
 
 /* =================== БИ: профайл, найз =================== */
 function userRow(p, actions = '') {
-  return `<div class="urow" data-u="${p.id}"><span class="av-sm">${avatar(p.avatar)}</span><span class="ui"><b>${esc(p.display_name || p.username)}</b><small>@${esc(p.username)}${p.bio ? ' · ' + esc(p.bio) : ''}</small></span><span class="ua">${actions}</span></div>`;
+  return `<div class="urow" data-u="${p.id}"><span class="av-sm">${avatar(p.avatar)}</span><span class="ui"><b>${esc(dname(p))}</b><small>@${esc(p.username)}${nickOf(p.id) && p.id !== S.me?.id ? ' · ' + esc(p.display_name) : p.bio ? ' · ' + esc(p.bio) : ''}</small></span><span class="ua">${actions}</span></div>`;
 }
 async function loadFriends() {
   try { S.fd = await S.api.friendData(); } catch (e) { fail(e); return; }
@@ -513,8 +585,8 @@ function drawLikes() {
 }
 function drawRel() {
   const r = settings.get().rel || {};
-  $('#meRel').innerHTML = S.fd.friends.length ? S.fd.friends.map((f) => `<div class="urow"><span class="av-sm">${avatar(f.avatar)}</span><span class="ui"><b>${esc(f.display_name)}</b><small>@${esc(f.username)}</small></span>
-<select class="rel-sel" data-rel="${f.id}" aria-label="${esc(f.display_name)} — хэн бэ"><option value="">—</option>${REL.map((x) => `<option ${r[f.id] === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>`).join('') : '<p class="empty">Найз нэмсний дараа энд харилцааг тэмдэглэнэ.</p>';
+  $('#meRel').innerHTML = S.fd.friends.length ? S.fd.friends.map((f) => `<div class="urow"><span class="av-sm">${avatar(f.avatar)}</span><span class="ui"><b>${esc(dname(f))}</b><small>@${esc(f.username)}</small></span>
+<button type="button" class="pill sm" data-nickf="${f.id}" aria-label="${esc(dname(f))} — хоч өгөх" title="Хоч өгөх">✏️</button><select class="rel-sel" data-rel="${f.id}" aria-label="${esc(f.display_name)} — хэн бэ"><option value="">—</option>${REL.map((x) => `<option ${r[f.id] === x ? 'selected' : ''}>${x}</option>`).join('')}</select></div>`).join('') : '<p class="empty">Найз нэмсний дараа энд харилцааг тэмдэглэнэ.</p>';
 }
 function drawMe() {
   const me = S.me; if (!me) return;
@@ -543,6 +615,7 @@ async function drawTops() {
 function initMe() {
   $('#statCopy').addEventListener('click', copyStats);
   $('#meLikes').addEventListener('click', (e) => { const b = e.target.closest('[data-like]'); if (!b) return; const l = settings.get().likes || [], v = b.dataset.like; settings.set({ likes: l.includes(v) ? l.filter((x) => x !== v) : [...l, v] }); drawLikes(); });
+  $('#meRel').addEventListener('click', (e) => { const b = e.target.closest('[data-nickf]'); if (b) nickModal(S.fd.friends.find((x) => x.id === b.dataset.nickf)); });
   $('#meRel').addEventListener('change', (e) => { const sel = e.target.closest('[data-rel]'); if (!sel) return; const r = { ...(settings.get().rel || {}) }; if (sel.value) r[sel.dataset.rel] = sel.value; else delete r[sel.dataset.rel]; settings.set({ rel: r }); toast('Хадгаллаа'); });
   const setAv = async (val) => { try { S.me = await S.api.updateProfile({ avatar: val }); drawMe(); toast('Аватар солигдлоо'); } catch (x) { fail(x); } };
   $('#avPhoto').addEventListener('click', async () => { const f = await pickFile(); if (!f) return; try { toast('Зураг хуулж байна…'); const url = await S.api.uploadImage(await shrink(f, 400), 'avatar'); await setAv('img:' + url); } catch (x) { fail(x); } });
@@ -578,12 +651,13 @@ function initMe() {
       if (d.unb) { await S.api.unblock(d.unb); toast('Хаалт тайлагдлаа'); loadFriends(); }
       if (d.fm) {
         const f = S.fd.friends.find((x) => x.id === d.fm);
-        const m = openModal(`<div class="m-acts col"><button class="pill" data-a="un">Найзаас хасах</button><button class="pill" data-a="rep">Гомдол мэдэгдэх</button><button class="pill danger" data-a="bl">Хаах</button><button class="pill" data-close>Болих</button></div>`, { cls: 'small' });
+        const m = openModal(`<div class="m-acts col"><button class="pill" data-a="nick">✏️ Хоч өгөх</button><button class="pill" data-a="un">Найзаас хасах</button><button class="pill" data-a="rep">Гомдол мэдэгдэх</button><button class="pill danger" data-a="bl">Хаах</button><button class="pill" data-close>Болих</button></div>`, { cls: 'small' });
         m.addEventListener('click', async (ev) => {
           const a = ev.target.closest('[data-a]')?.dataset.a; if (!a) return; closeModal();
-          if (a === 'un' && await confirmBox(`${f.display_name}-г найзаасаа хасах уу?`, 'Хасах', true)) { await S.api.removeFriend(f.id).catch(fail); loadFriends(); }
+          if (a === 'nick') return nickModal(f);
+          if (a === 'un' && await confirmBox(`${dname(f)}-г найзаасаа хасах уу?`, 'Хасах', true)) { await S.api.removeFriend(f.id).catch(fail); loadFriends(); }
           if (a === 'rep') reportModal({ target_user: f.id, target_kind: 'user', target_id: f.id });
-          if (a === 'bl' && await confirmBox(`${f.display_name}-г хаах уу?`, 'Хаах', true)) { await S.api.block(f.id).catch(fail); loadFriends(); loadConvs(); }
+          if (a === 'bl' && await confirmBox(`${dname(f)}-г хаах уу?`, 'Хаах', true)) { await S.api.block(f.id).catch(fail); loadFriends(); loadConvs(); }
         });
       }
     } catch (x) { fail(x); }
@@ -617,7 +691,7 @@ export async function shareToChat({ phrase, sticker, text, card }) {
   const m = openModal(`<div class="m-h"><b>Хэнд илгээх вэ?</b><button class="x" data-close aria-label="Хаах">✕</button></div>
 <div class="m-prev">${phrase ? `<b>${esc(phrase.mn)}</b>` : card ? cardHtml(card.text, card.st) : text ? `<p class="pre">${esc(text)}</p>` : stickerSvg(sticker, false)}</div>
 <div class="ulist">${S.convs.map((c) => `<button class="urow pick" data-c="${c.id}"><span class="av-sm">${convAv(c)}</span><span class="ui"><b>${esc(convTitle(c))}</b><small>${c.is_group ? c.members.length + ' гишүүн' : 'Чат'}</small></span></button>`).join('')}
-${others.map((f) => `<button class="urow pick" data-f="${f.id}"><span class="av-sm">${avatar(f.avatar)}</span><span class="ui"><b>${esc(f.display_name)}</b><small>Шинэ чат</small></span></button>`).join('')}
+${others.map((f) => `<button class="urow pick" data-f="${f.id}"><span class="av-sm">${avatar(f.avatar)}</span><span class="ui"><b>${esc(dname(f))}</b><small>Шинэ чат</small></span></button>`).join('')}
 ${!S.convs.length && !others.length ? '<p class="empty">Одоогоор найз алга. <a href="#me">Найз нэмээрэй.</a></p>' : ''}</div>`, { cls: 'wide' });
   m.addEventListener('click', async (e) => {
     const b = e.target.closest('.pick'); if (!b) return; closeModal();

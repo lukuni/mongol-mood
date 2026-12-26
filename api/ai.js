@@ -7,6 +7,8 @@ import { SUPABASE_URL as CFG_URL, SUPABASE_KEY as CFG_KEY } from '../js/config.j
 const SB_URL = process.env.SUPABASE_URL || CFG_URL;
 const SB_KEY = process.env.SUPABASE_KEY || CFG_KEY;
 const MODELS = [process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-2.5-flash'].filter(Boolean);
+// Vercel: функц 30 секундээс илүү ажиллахгүй
+export const config = { maxDuration: 30 };
 const LIMIT = Math.max(1, Math.min(200, parseInt(process.env.AI_DAILY_LIMIT || '40', 10) || 40));
 
 let PHR = null;
@@ -49,6 +51,7 @@ async function gemini(prompt, key) {
   for (const model of MODELS) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
+      signal: AbortSignal.timeout(22000), // загвар бүрийг 22 сек хүлээнэ
       headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM }] },
@@ -114,7 +117,8 @@ ${list.map((p) => `${p.id} | ${p.mn} | ${p.en}`).join('\n')}`;
     const { data, model } = await gemini(prompt, KEY);
     return res.status(200).json({ ...clean(data, new Set(list.map((p) => p.id))), remaining, model });
   } catch (e) {
-    console.error('AI error', e?.status, e?.message);
+    console.error('AI error', e?.status, e?.name, e?.message);
+    if (e?.name === 'TimeoutError' || e?.name === 'AbortError') return res.status(504).json({ error: 'ai_timeout' });
     return res.status(e?.status === 429 ? 429 : 502).json({ error: e?.status === 429 ? 'ai_busy' : 'ai_failed' });
   }
 }

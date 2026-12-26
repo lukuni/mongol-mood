@@ -68,6 +68,7 @@ const api = {
   async addMembers(conv, members) { ok(await sb.rpc('add_group_members', { conv, members })); },
   async leave(conv) { ok(await sb.rpc('leave_conversation', { conv })); },
   async markRead(conv) { await sb.rpc('mark_read', { conv }); },
+  async renameGroup(conv, title) { ok(await sb.rpc('rename_group', { conv, t: title })); },
   async setConvTheme(conv, theme) { ok(await sb.rpc('set_conv_theme', { conv, t: theme || null })); },
   async messages(conv, before) {
     let q = sb.from('messages').select('*').eq('conversation_id', conv).order('created_at', { ascending: false }).limit(50);
@@ -115,7 +116,10 @@ const api = {
   async trending() { return ok(await sb.rpc('trending', { days: 7 })); },
   async ai(payload) {
     const { data } = await sb.auth.getSession(); const t = data.session?.access_token; if (!t) throw new Error('not_allowed');
-    let r; try { r = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify(payload) }); } catch { throw new Error('network'); }
+    // 35 секундээс удвал хүлээхээ болино (Gemini удаашрах үед «бодож байна…» дээр гацахгүй)
+    const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 35000);
+    let r; try { r = await fetch('/api/ai', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify(payload), signal: ac.signal }); } catch (e) { throw new Error(e?.name === 'AbortError' ? 'ai_timeout' : 'network'); } finally { clearTimeout(tm); }
+    if (r.status === 504) throw new Error('ai_timeout');
     if (r.status === 404 || r.status === 501) throw new Error('ai_local');
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'ai_failed'); return j;
   },

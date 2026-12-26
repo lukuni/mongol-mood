@@ -54,7 +54,12 @@ export async function loadData() {
   st.syn = sy.groups.map((g) => ({
     ...g,
     alt: g.alt.map((a) => (typeof a === 'string' ? { t: a } : a)),
-    keys: g.w.map((w) => { const whole = w.startsWith('='); const raw = whole ? w.slice(1) : w; const n = norm(raw); return { whole, n, words: n.split(' ').length }; }),
+    keys: g.w.map((w) => {
+      const whole = w.startsWith('='); const raw = whole ? w.slice(1) : w; const n = norm(raw);
+      // norm() нь у/ү/ө/о, w/o-г нэг болгодог тул богино үг («уу», «зуу», «zuu») болон англи үг («wow») андуурагдана → яг бичсэнээр нь тааруулна
+      const exact = (g.type === 'loan' && /^[a-z .']+$/i.test(raw)) || n.length <= 3;
+      return { whole, n, raw: raw.toLowerCase(), exact, words: n.split(' ').length };
+    }),
   }));
   st.words = wd;
   // ховор үг, хэлц үгийн түлхүүр үгийн индекс
@@ -157,8 +162,8 @@ export function synonymsFor(text) {
       for (const key of g.keys) {
         if (end - key.words + 1 < 0) continue;
         const span = words.slice(end - key.words + 1, end + 1);
-        const typed = norm(span.map((w) => w[0]).join(' '));
-        const ok = key.words > 1 ? typed === key.n : wordMatch(key, typed);
+        const typedRaw = span.map((w) => w[0]).join(' ').toLowerCase(), typed = norm(typedRaw);
+        const ok = key.exact ? typedRaw === key.raw : key.words > 1 ? typed === key.n : wordMatch(key, typed);
         if (!ok) continue;
         const start = span[0].index, stop = span[span.length - 1].index + span[span.length - 1][0].length;
         const alts = g.alt.filter((x) => norm(x.t) !== typed);

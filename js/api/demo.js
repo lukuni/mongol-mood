@@ -188,6 +188,10 @@ const api = {
   async messages(c, before) { need(); if (!isMember(c)) return []; let ms = db.messages.filter((x) => x.conversation_id === c); if (before) ms = ms.filter((x) => x.created_at < before); return ms.slice(-50); },
   // демо: зургийг жижгэрүүлээд браузерт хадгална (data URL)
   async uploadImage(blob) { const { shrink, blobToDataUrl } = await import('../media.js'); const small = await shrink(blob, 480, 'image/jpeg', 0.72); return blobToDataUrl(small); },
+  async renameGroup(c, t) {
+    need(); const conv = db.convs.find((x) => x.id === c); if (!conv || !isMember(c) || !conv.is_group) err('row-level security');
+    t = String(t || '').trim(); if (!t) err('title_required'); conv.title = t.slice(0, 50); save(); emit({ type: 'social' });
+  },
   async setConvTheme(c, t) {
     need(); const conv = db.convs.find((x) => x.id === c); if (!conv || !isMember(c)) err('row-level security');
     if (t && !/^[a-z]{1,20}$/.test(t)) err('bad_theme'); conv.theme = t || null; save(); emit({ type: 'social' });

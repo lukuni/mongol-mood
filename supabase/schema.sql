@@ -375,6 +375,17 @@ begin
   update conversations set theme = t where id = conv;
 end $$;
 
+-- бүлгийн нэр солих (бүлгийн гишүүн бүр)
+create or replace function public.rename_group(conv uuid, t text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_member(conv) then raise exception 'not_member'; end if;
+  t := btrim(coalesce(t, ''));
+  if t = '' then raise exception 'title_required'; end if;
+  update conversations set title = left(t, 50) where id = conv and is_group;
+  if not found then raise exception 'not_group'; end if;
+end $$;
+
 -- мессеж ирэхэд чатын «сүүлийн мессеж» цагийг шинэчилнэ
 create or replace function public.touch_conversation() returns trigger
 language plpgsql security definer set search_path = public as $$
@@ -683,7 +694,7 @@ begin
   foreach f in array array[
     'send_friend_request(uuid)', 'respond_friend_request(bigint,boolean)', 'accept_invite(text)', 'new_invite_code()',
     'remove_friend(uuid)', 'block_user(uuid)', 'unblock_user(uuid)', 'get_or_create_dm(uuid)', 'create_group(text,uuid[])',
-    'add_group_members(uuid,uuid[])', 'leave_conversation(uuid)', 'mark_read(uuid)', 'list_conversations()', 'set_conv_theme(uuid,text)',
+    'add_group_members(uuid,uuid[])', 'leave_conversation(uuid)', 'mark_read(uuid)', 'list_conversations()', 'set_conv_theme(uuid,text)', 'rename_group(uuid,text)',
     'bump_usage(text,text)', 'trending(integer)', 'delete_my_account()', 'use_ai_quota(integer)', 'is_admin()', 'metrics_all()', 'submit_score(integer,integer,integer,integer,integer)', 'set_score_hidden(boolean)', 'leaderboard(text,text)', 'cur_week()', 'create_battle(uuid,integer)', 'submit_battle(uuid,integer,integer,integer,text)',
     'are_friends(uuid,uuid)', 'is_blocked_between(uuid,uuid)', 'is_member(uuid)', 'can_see(uuid)', 'can_send(uuid)']
   loop
